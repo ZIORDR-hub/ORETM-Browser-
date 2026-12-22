@@ -69,6 +69,27 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    fun readOpenSearchEngineOnLaunchSync(): Boolean = runCatching {
+        syncPrefs.getBoolean("oretm_open_search_on_launch", false)
+    }.getOrDefault(false)
+
+    fun saveOpenSearchEngineOnLaunchSync(enabled: Boolean) {
+        runCatching {
+            syncPrefs.edit().putBoolean("oretm_open_search_on_launch", enabled).apply()
+        }
+    }
+
+    fun readSearchEngineSync(): SearchEngine = runCatching {
+        val raw = syncPrefs.getString("oretm_search_engine_name", null)
+        enumValueOrDefault(raw, SearchEngine.GOOGLE)
+    }.getOrDefault(SearchEngine.GOOGLE)
+
+    fun saveSearchEngineSync(engine: SearchEngine) {
+        runCatching {
+            syncPrefs.edit().putString("oretm_search_engine_name", engine.name).apply()
+        }
+    }
+
     fun readSearchHistory(): List<String> = runCatching {
         val raw = syncPrefs.getString("oretm_search_history_json", null) ?: return@runCatching emptyList()
         val arr = JSONArray(raw)
@@ -111,6 +132,7 @@ class SettingsRepository(private val context: Context) {
         val SYNC_PASSWORDS = booleanPreferencesKey("sync_passwords")
 
         val SEARCH_ENGINE = stringPreferencesKey("search_engine")
+        val OPEN_SEARCH_ENGINE_ON_LAUNCH = booleanPreferencesKey("open_search_engine_on_launch")
         val ADDRESS_BAR_POS = stringPreferencesKey("address_bar_pos")
         val ADDRESS_BAR_SHAPE = stringPreferencesKey("address_bar_shape")
         val VOICE_SUGGESTIONS = booleanPreferencesKey("voice_suggestions")
@@ -251,6 +273,7 @@ class SettingsRepository(private val context: Context) {
             syncPasswordsEnabled = prefs[Keys.SYNC_PASSWORDS] ?: false,
 
             searchEngine = enumValueOrDefault(prefs[Keys.SEARCH_ENGINE], SearchEngine.GOOGLE),
+            openSearchEngineOnLaunch = prefs[Keys.OPEN_SEARCH_ENGINE_ON_LAUNCH] ?: readOpenSearchEngineOnLaunchSync(),
             addressBarPosition = enumValueOrDefault(prefs[Keys.ADDRESS_BAR_POS], AddressBarPosition.BOTTOM),
             addressBarShape = enumValueOrDefault(prefs[Keys.ADDRESS_BAR_SHAPE], AddressBarShapeStyle.PILL),
             voiceSuggestionsEnabled = prefs[Keys.VOICE_SUGGESTIONS] ?: true,
@@ -452,7 +475,14 @@ class SettingsRepository(private val context: Context) {
             }
         }
     }
-    suspend fun setSearchEngine(engine: SearchEngine) { safeEdit { it[Keys.SEARCH_ENGINE] = engine.name } }
+    suspend fun setSearchEngine(engine: SearchEngine) {
+        saveSearchEngineSync(engine)
+        safeEdit { it[Keys.SEARCH_ENGINE] = engine.name }
+    }
+    suspend fun setOpenSearchEngineOnLaunch(enabled: Boolean) {
+        saveOpenSearchEngineOnLaunchSync(enabled)
+        safeEdit { it[Keys.OPEN_SEARCH_ENGINE_ON_LAUNCH] = enabled }
+    }
     suspend fun setAddressBarPosition(position: AddressBarPosition) { safeEdit { it[Keys.ADDRESS_BAR_POS] = position.name } }
     suspend fun setAddressBarShape(shape: AddressBarShapeStyle) { safeEdit { it[Keys.ADDRESS_BAR_SHAPE] = shape.name } }
     suspend fun setVoiceSuggestions(enabled: Boolean) { safeEdit { it[Keys.VOICE_SUGGESTIONS] = enabled } }

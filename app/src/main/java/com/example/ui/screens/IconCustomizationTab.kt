@@ -497,6 +497,7 @@ private fun stylePreviewColors(style: IconVisualStyle): Pair<Color, Color> = whe
     IconVisualStyle.FROST_GLASS -> Color(0xFF8EC5E8) to Color(0xFFB5C7E8)
     IconVisualStyle.DUOTONE_PRO -> Color(0xFF7B85E0) to Color(0xFF57B3A8)
     IconVisualStyle.RETRO_CLAY -> Color(0xFFC98A6B) to Color(0xFFA06A50)
+    IconVisualStyle.COLOR_MINIMAL -> Color(0xFF38BDF8) to Color(0xFFF472B6)
 }
 
 @Composable
@@ -605,6 +606,12 @@ private fun IconStylePreviewGlyph(style: IconVisualStyle, tint: Color) {
                 radius = size.minDimension * 0.36f,
                 center = Offset(size.width * 0.50f, size.height * 0.46f)
             )
+        }
+        IconVisualStyle.COLOR_MINIMAL -> Canvas(modifier = Modifier.size(16.dp)) {
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF38BDF8).copy(alpha = 0.28f), Color.Transparent)), size.minDimension * 0.48f, Offset(size.width * 0.50f, size.height * 0.50f))
+            drawCircle(Color(0xFF38BDF8), size.minDimension * 0.34f, Offset(size.width * 0.40f, size.height * 0.48f), style = Stroke(width = 1.35.dp.toPx()))
+            drawCircle(Color(0xFFF472B6), size.minDimension * 0.24f, Offset(size.width * 0.65f, size.height * 0.42f), style = Stroke(width = 1.35.dp.toPx()))
+            drawCircle(Color(0xFF34D399), 2.0.dp.toPx(), Offset(size.width * 0.62f, size.height * 0.72f))
         }
     }
 }

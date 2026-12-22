@@ -55,6 +55,8 @@ import com.example.data.model.BrowserTab
 import com.example.data.model.CookiePolicy
 import com.example.data.model.PendingDangerousDownload
 import com.example.data.network.AdBlockerEngine
+import com.example.ui.components.OfflineErrorScreen
+import com.example.ui.components.rememberIsOnline
 import com.example.ui.icons.OretmIcons
 import com.example.ui.theme.LocalOretmColors
 import com.example.ui.viewmodel.WebViewCommand
@@ -83,10 +85,15 @@ fun WebViewContainer(
     onOpenReaderMode: () -> Unit,
     onOpenExternal: (String) -> Unit,
     onRetry: () -> Unit = {},
+    onPlayOfflineGame: () -> Unit = {},
+    onLongPressImage: (imageUrl: String, linkUrl: String?) -> Unit = { _, _ -> },
+    onLongPressPage: () -> Unit = {},
+    onActiveWebViewChanged: (WebView?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ext = LocalOretmColors.current
     val webViews = remember { mutableMapOf<String, WebView>() }
+    val isOnline = rememberIsOnline()
 
     val latestSettings by rememberUpdatedState(settings)
     val latestExceptions by rememberUpdatedState(exceptionDomains)
@@ -99,6 +106,19 @@ fun WebViewContainer(
     val latestOnDangerousDownload by rememberUpdatedState(onDangerousDownloadRequest)
     val latestOnFindResult by rememberUpdatedState(onFindResult)
     val latestOnDownload by rememberUpdatedState(onDownloadStarted)
+    val latestOnLongPressImage by rememberUpdatedState(onLongPressImage)
+    val latestOnLongPressPage by rememberUpdatedState(onLongPressPage)
+    val latestOnRetry by rememberUpdatedState(onRetry)
+
+    LaunchedEffect(isOnline, activeTab.hasLoadError) {
+        if (isOnline && activeTab.hasLoadError && activeTab.url.isNotBlank()) {
+            latestOnRetry()
+        }
+    }
+
+    LaunchedEffect(activeTab.id) {
+        onActiveWebViewChanged(webViews[activeTab.id])
+    }
 
     LaunchedEffect(commands) {
         commands.collect { cmd ->
@@ -205,11 +225,14 @@ fun WebViewContainer(
                     onDownload = { name, url, mime, size, status, path ->
                         latestOnDownload(name, url, mime, size, status, path)
                     },
+                    onLongPressImage = { imgUrl, linkUrl -> latestOnLongPressImage(imgUrl, linkUrl) },
+                    onLongPressPage = { latestOnLongPressPage() },
                     getSettings = { latestSettings },
                     getExceptions = { latestExceptions },
                     getTabUrl = { latestTab.url }
                 ).also { wv ->
                     webViews[activeTab.id] = wv
+                    onActiveWebViewChanged(wv)
                     if (activeTab.url.isNotBlank()) {
                         val headers = if (latestSettings.doNotTrack) mapOf("DNT" to "1", "Sec-GPC" to "1") else emptyMap()
                         wv.tag = activeTab.url
@@ -234,11 +257,14 @@ fun WebViewContainer(
                     onDownload = { name, url, mime, size, status, path ->
                         latestOnDownload(name, url, mime, size, status, path)
                     },
+                    onLongPressImage = { imgUrl, linkUrl -> latestOnLongPressImage(imgUrl, linkUrl) },
+                    onLongPressPage = { latestOnLongPressPage() },
                     getSettings = { latestSettings },
                     getExceptions = { latestExceptions },
                     getTabUrl = { latestTab.url }
                 ).also { created ->
                     webViews[activeTab.id] = created
+                    onActiveWebViewChanged(created)
                     if (activeTab.url.isNotBlank()) {
                         val headers = if (latestSettings.doNotTrack) mapOf("DNT" to "1", "Sec-GPC" to "1") else emptyMap()
                         created.tag = activeTab.url
@@ -246,6 +272,7 @@ fun WebViewContainer(
                     }
                 }
 
+                onActiveWebViewChanged(targetView)
                 applyRuntimeSettings(targetView, latestSettings, activeTab)
                 val lastRequestedUrl = targetView.tag as? String
                 if (activeTab.url.isNotBlank() && lastRequestedUrl != activeTab.url && targetView.url.isNullOrBlank()) {
@@ -256,72 +283,8 @@ fun WebViewContainer(
             }
         )
 
-        if (activeTab.hasLoadError) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(20.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, ext.glassBorder)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    OretmIcons.ReaderMode(size = 44.dp, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = "Не удалось отобразить страницу",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = activeTab.errorDescription ?: "Сайт ограничил загрузку или возникла ошибка сети.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Button(
-                        onClick = onOpenReaderMode,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("error_reader_mode_button")
-                    ) {
-                        OretmIcons.ReaderMode(size = 18.dp, tint = MaterialTheme.colorScheme.onPrimary)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Умный просмотрщик (Reader Mode)")
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedButton(
-                        onClick = onRetry,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("error_retry_button")
-                    ) {
-                        OretmIcons.Refresh(size = 18.dp, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Повторить загрузку")
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedButton(
-                        onClick = { onOpenExternal(activeTab.url) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("error_external_open_button")
-                    ) {
-                        OretmIcons.ExternalOpen(size = 18.dp, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Открыть во внешнем окне")
-                    }
-                }
-            }
+        if (activeTab.hasLoadError || !isOnline) {
+            OfflineErrorScreen(onRetry = onRetry, onPlayOfflineGame = onPlayOfflineGame)
         }
     }
 }
@@ -339,6 +302,8 @@ private fun createConfiguredWebView(
     onDangerousDownload: (PendingDangerousDownload) -> Unit,
     onFindResult: (Int, Int) -> Unit,
     onDownload: (String, String, String, Long, String, String) -> Unit,
+    onLongPressImage: (String, String?) -> Unit,
+    onLongPressPage: () -> Unit,
     getSettings: () -> BrowserSettings,
     getExceptions: () -> Set<String>,
     getTabUrl: () -> String
@@ -363,6 +328,31 @@ private fun createConfiguredWebView(
 
         setFindListener { activeMatchOrdinal, numberOfMatches, _ ->
             onFindResult(activeMatchOrdinal, numberOfMatches)
+        }
+
+        isLongClickable = true
+        setOnLongClickListener {
+            val result = hitTestResult
+            val extra = result.extra.orEmpty()
+            when (result.type) {
+                WebView.HitTestResult.IMAGE_TYPE -> {
+                    if (extra.isNotBlank()) { onLongPressImage(extra, null); true } else false
+                }
+                WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
+                    if (extra.isNotBlank()) {
+                        val handler = android.os.Handler(android.os.Looper.getMainLooper()) { msg ->
+                            val href = msg.data?.getString("url")?.takeIf { it.isNotBlank() }
+                            val src = msg.data?.getString("src")?.takeIf { it.isNotBlank() } ?: extra
+                            onLongPressImage(src, href)
+                            true
+                        }
+                        requestFocusNodeHref(android.os.Message.obtain(handler))
+                        true
+                    } else false
+                }
+                WebView.HitTestResult.EDIT_TEXT_TYPE -> false
+                else -> { onLongPressPage(); true }
+            }
         }
 
         webChromeClient = object : WebChromeClient() {

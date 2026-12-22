@@ -1104,7 +1104,7 @@ class MainActivityLaunchTest {
     @Test
     fun `global icon style engine and customization icons tab switch styles palettes and shapes`() {
         // 1. Verify all requested styles, palettes, and shapes exist
-        assertEquals(15, com.example.data.model.IconVisualStyle.entries.size)
+        assertEquals(16, com.example.data.model.IconVisualStyle.entries.size)
         assertEquals(6, com.example.data.model.IconColorPalette.entries.size)
         assertEquals(4, com.example.data.model.IconContainerShape.entries.size)
 
@@ -1156,7 +1156,7 @@ class MainActivityLaunchTest {
     fun `deep customization theme engine new icon styles animation density and corner radius work end to end`() {
         // 1. Verify 5 new icon styles, 4 animation styles, and 3 density modes
         val styles = com.example.data.model.IconVisualStyle.entries
-        assertEquals(15, styles.size)
+        assertEquals(16, styles.size)
         listOf(
             com.example.data.model.IconVisualStyle.ONE_UI_8,
             com.example.data.model.IconVisualStyle.HYPER_OS_3,
@@ -1250,7 +1250,7 @@ class MainActivityLaunchTest {
         // 3. Switch to Icons tab -> confirm all 15 icon style cards are rendered & selectable
         composeRule.onNodeWithTag("custom_tab_5").performScrollTo().performClick()
         waitForTag("icon_customization_tab")
-        assertEquals(15, com.example.data.model.IconVisualStyle.entries.size)
+        assertEquals(16, com.example.data.model.IconVisualStyle.entries.size)
         com.example.data.model.IconVisualStyle.entries.forEach { style ->
             val tag = "icon_style_${style.name}"
             composeRule.onNodeWithTag("icon_customization_tab").performScrollToNode(hasTestTag(tag))
@@ -1440,5 +1440,65 @@ class MainActivityLaunchTest {
             composeRule.onAllNodesWithTag("set_biometric_pin_dialog").fetchSemanticsNodes().isEmpty()
         }
         assertTrue(com.example.data.local.BiometricSecurityStore(context).verifyPin("4321"))
+    }
+
+    @Test
+    fun `zoom loupe startup search engine deep image search and color minimal work cleanly`() {
+        // 1. Verify COLOR_MINIMAL icon style exists as the 16th entry
+        assertEquals(16, com.example.data.model.IconVisualStyle.entries.size)
+        assertTrue(com.example.data.model.IconVisualStyle.entries.contains(com.example.data.model.IconVisualStyle.COLOR_MINIMAL))
+
+        // 2. Verify SearchEngine ORETM entry and homeUrls
+        assertEquals("", com.example.data.model.SearchEngine.ORETM.homeUrl)
+        assertEquals("https://www.google.com", com.example.data.model.SearchEngine.GOOGLE.homeUrl)
+        assertEquals("https://ya.ru", com.example.data.model.SearchEngine.YANDEX.homeUrl)
+
+        // 3. Verify Openverse Deep Image Search URL builder and local image filter logic
+        val filters = com.example.data.model.SearchFilterState(
+            deepImageSearch = true,
+            imageSizeFilter = com.example.data.model.ImageSizeFilter.HD,
+            imageOrientationFilter = com.example.data.model.ImageOrientationFilter.LANDSCAPE,
+            imageTypeFilter = com.example.data.model.ImageTypeFilter.PNG_TRANSPARENT
+        )
+        val openverseUrl = com.example.data.network.SearchRepository.buildOpenverseImageSearchUrl("cosmos", filters)
+        assertTrue(openverseUrl.contains("api.openverse.org/v1/images"))
+        assertTrue(openverseUrl.contains("aspect_ratio=wide"))
+        assertTrue(openverseUrl.contains("size=large"))
+        assertTrue(openverseUrl.contains("extension=png"))
+
+        val sampleImages = listOf(
+            com.example.data.model.SearchImageResult("HD Landscape PNG", "https://a/1.png", sourceUrl = "https://a", domain = "openverse", width = 1920, height = 1080, isTransparentPng = true),
+            com.example.data.model.SearchImageResult("Small Portrait JPG", "https://a/2.jpg", sourceUrl = "https://a", domain = "wiki", width = 400, height = 600, isTransparentPng = false)
+        )
+        val filtered = com.example.data.network.SearchRepository.filterImagesLocally(sampleImages, filters)
+        assertEquals(1, filtered.size)
+        assertEquals("HD Landscape PNG", filtered.first().title)
+
+        // 4. Verify Zoom Loupe launches from Quick Menu and closes cleanly
+        completeOnboardingIfVisible()
+        waitForTag("nav_menu_button")
+        composeRule.onNodeWithTag("nav_menu_button").performClick()
+        waitForTag("menu_zoom_loupe")
+        composeRule.onNodeWithTag("menu_zoom_loupe").performScrollTo().performClick()
+        waitForTag("zoom_loupe_overlay")
+        composeRule.onNodeWithTag("zoom_loupe_overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("zoom_loupe_3x").performClick()
+        composeRule.onNodeWithTag("zoom_loupe_size_L").performClick()
+        composeRule.onNodeWithTag("zoom_loupe_close").performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("zoom_loupe_overlay").fetchSemanticsNodes().isEmpty()
+        }
+
+        // 5. Verify Settings startup search engine toggle persists
+        composeRule.onNodeWithTag("nav_menu_button").performClick()
+        waitForTag("menu_settings")
+        composeRule.onNodeWithTag("menu_settings").performScrollTo().performClick()
+        waitForTag("settings_lazy_column")
+        composeRule.onNodeWithTag("settings_lazy_column").performScrollToNode(hasTestTag("settings_open_search_on_launch_row"))
+        composeRule.onNodeWithTag("settings_open_search_on_launch_switch").assertExists().performClick()
+        composeRule.waitForIdle()
+        assertTrue(com.example.data.local.SettingsRepository(composeRule.activity).readOpenSearchEngineOnLaunchSync())
+        // Restore default off state for clean test isolation
+        com.example.data.local.SettingsRepository(composeRule.activity).saveOpenSearchEngineOnLaunchSync(false)
     }
 }

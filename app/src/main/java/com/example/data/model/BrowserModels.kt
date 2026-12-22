@@ -46,6 +46,7 @@ data class BrowserSettings(
 
     // Search & Address Bar
     val searchEngine: SearchEngine = SearchEngine.GOOGLE,
+    val openSearchEngineOnLaunch: Boolean = false,
     val addressBarPosition: AddressBarPosition = AddressBarPosition.BOTTOM,
     val addressBarShape: AddressBarShapeStyle = AddressBarShapeStyle.PILL,
     val voiceSuggestionsEnabled: Boolean = true,

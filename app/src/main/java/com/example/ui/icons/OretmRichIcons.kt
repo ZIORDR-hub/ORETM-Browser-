@@ -157,6 +157,12 @@ object OretmRichIcons {
                     drawPath(roof, Brush.verticalGradient(listOf(IconStyleEngine.lighten(clay, 0.22f), clay, IconStyleEngine.darken(clay, 0.24f))))
                     drawRoundRect(Color(0xFFFDFBF7).copy(alpha = if (active) 0.88f else 0.52f), Offset(w * 0.41f, h * 0.61f), Size(w * 0.18f, h * 0.27f), CornerRadius(w * 0.09f))
                 }
+                com.example.data.model.IconVisualStyle.COLOR_MINIMAL -> {
+                    val strokeColor = if (active) primary else IconStyleEngine.lighten(primary, 0.12f).copy(alpha = 0.72f)
+                    drawCircle(Brush.radialGradient(listOf(primary.copy(alpha = if (active) 0.26f else 0.12f), Color.Transparent)), w * 0.42f, Offset(w * 0.5f, h * 0.54f))
+                    drawPath(roof, strokeColor, style = Stroke(width = 1.35.dp.toPx(), join = StrokeJoin.Round))
+                    drawRoundRect(if (active) secondary else secondary.copy(alpha = 0.72f), Offset(w * 0.42f, h * 0.62f), Size(w * 0.16f, h * 0.26f), CornerRadius(w * 0.05f), style = Stroke(width = 1.2.dp.toPx()))
+                }
             }
         }
     }
@@ -314,6 +320,14 @@ object OretmRichIcons {
                     drawCircle(Color(0xFFFDFBF7), w * 0.055f, Offset(w * 0.69f, h * 0.42f))
                     drawCircle(Color(0xFFE7DFD3), w * 0.055f, Offset(w * 0.69f, h * 0.56f))
                 }
+                com.example.data.model.IconVisualStyle.COLOR_MINIMAL -> {
+                    drawCircle(Brush.radialGradient(listOf(primary.copy(alpha = 0.20f), Color.Transparent)), w * 0.46f, Offset(w * 0.5f, h * 0.5f))
+                    drawPath(body, primary, style = Stroke(width = 1.35.dp.toPx(), join = StrokeJoin.Round))
+                    drawLine(secondary, Offset(w * 0.24f, h * 0.46f), Offset(w * 0.40f, h * 0.46f), 1.55.dp.toPx(), StrokeCap.Round)
+                    drawLine(secondary, Offset(w * 0.32f, h * 0.38f), Offset(w * 0.32f, h * 0.54f), 1.55.dp.toPx(), StrokeCap.Round)
+                    drawCircle(Color(0xFF10B981), w * 0.052f, Offset(w * 0.69f, h * 0.42f))
+                    drawCircle(Color(0xFFF59E0B), w * 0.052f, Offset(w * 0.69f, h * 0.56f))
+                }
             }
         }
     }
@@ -434,6 +448,11 @@ object OretmRichIcons {
                     val baseBrush = Brush.verticalGradient(listOf(IconStyleEngine.lighten(clay, 0.24f), clay, IconStyleEngine.darken(clay, 0.24f)))
                     drawCircle(baseBrush, w * 0.18f, Offset(w * 0.50f, h * 0.34f))
                     drawPath(shoulders, baseBrush)
+                }
+                com.example.data.model.IconVisualStyle.COLOR_MINIMAL -> {
+                    drawCircle(Brush.radialGradient(listOf(primary.copy(alpha = 0.22f), Color.Transparent)), w * 0.44f, Offset(w * 0.50f, h * 0.52f))
+                    drawCircle(primary, w * 0.175f, Offset(w * 0.50f, h * 0.34f), style = Stroke(1.35.dp.toPx()))
+                    drawPath(shoulders, secondary, style = Stroke(1.35.dp.toPx()))
                 }
             }
         }

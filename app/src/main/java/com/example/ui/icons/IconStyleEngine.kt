@@ -110,6 +110,11 @@ object IconStyleEngine {
             IconVisualStyle.NOTHING_OS -> {
                 if (config.palette.isMulticolor) Color(0xFFF5F5F5) else accent
             }
+            IconVisualStyle.COLOR_MINIMAL -> {
+                if (config.palette.isMulticolor) {
+                    if (defaultTint == Color.White) accent else lighten(defaultTint, 0.14f)
+                } else lighten(accent, 0.14f)
+            }
         }
     }
 
@@ -178,6 +183,7 @@ fun OretmStyledIconTile(
         IconVisualStyle.HARMONY_OS_NEXT -> if (config.shape == IconContainerShape.SQUIRCLE) 0.34f else IconStyleEngine.resolveCornerFraction(config.shape)
         IconVisualStyle.COLOR_OS_15 -> if (config.shape == IconContainerShape.SQUIRCLE) 0.30f else IconStyleEngine.resolveCornerFraction(config.shape)
         IconVisualStyle.RETRO_CLAY -> if (config.shape == IconContainerShape.SQUIRCLE) 0.35f else IconStyleEngine.resolveCornerFraction(config.shape)
+        IconVisualStyle.COLOR_MINIMAL -> if (config.shape == IconContainerShape.SQUIRCLE) 0.32f else IconStyleEngine.resolveCornerFraction(config.shape)
         else -> IconStyleEngine.resolveCornerFraction(config.shape)
     }
 
@@ -196,7 +202,8 @@ fun OretmStyledIconTile(
         onTile = !isNone &&
             !IconStyleEngine.isOutlineMono(config.style) &&
             config.style != IconVisualStyle.NEON_CYBERPUNK &&
-            config.style != IconVisualStyle.DUOTONE_PRO
+            config.style != IconVisualStyle.DUOTONE_PRO &&
+            config.style != IconVisualStyle.COLOR_MINIMAL
     )
 
     Box(
@@ -764,6 +771,29 @@ fun OretmStyledIconTile(
                             cornerRadius = CornerRadius(minSide * (cornerFrac * 0.75f))
                         )
                     }
+
+                    IconVisualStyle.COLOR_MINIMAL -> {
+                        drawRoundRect(color = primary.copy(alpha = 0.08f), topLeft = bodyTopLeft, size = bodySize, cornerRadius = rad)
+                        drawRoundRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(primary.copy(alpha = 0.24f), secondary.copy(alpha = 0.08f), Color.Transparent),
+                                center = Offset(w * 0.50f, h * 0.50f),
+                                radius = minSide * 0.62f
+                            ),
+                            topLeft = bodyTopLeft,
+                            size = bodySize,
+                            cornerRadius = rad
+                        )
+                        drawRoundRect(
+                            brush = Brush.linearGradient(
+                                colors = listOf(IconStyleEngine.lighten(primary, 0.22f).copy(alpha = 0.92f), secondary.copy(alpha = 0.85f))
+                            ),
+                            topLeft = bodyTopLeft,
+                            size = bodySize,
+                            cornerRadius = rad,
+                            style = Stroke(width = 1.2.dp.toPx())
+                        )
+                    }
                 }
 
                 // Shared tactile frosted glass/matte micro-texture & inner depth finishing pass
@@ -827,7 +857,8 @@ fun OretmStyledIconTile(
             config.style == IconVisualStyle.HYPER_OS_3 ||
             config.style == IconVisualStyle.MACOS_TAHOE ||
             config.style == IconVisualStyle.HARMONY_OS_NEXT ||
-            config.style == IconVisualStyle.RETRO_CLAY
+            config.style == IconVisualStyle.RETRO_CLAY ||
+            config.style == IconVisualStyle.COLOR_MINIMAL
         ) {
             Canvas(modifier = Modifier.matchParentSize()) {
                 val glowAlpha = if (config.style == IconVisualStyle.NEON_CYBERPUNK) 0.40f else 0.22f

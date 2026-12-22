@@ -14,6 +14,9 @@ import com.example.data.model.SearchPageState
 import com.example.data.model.SearchProductResult
 import com.example.data.model.SearchResultItem
 import com.example.data.model.SearchTimeFilter
+import com.example.data.model.ImageOrientationFilter
+import com.example.data.model.ImageSizeFilter
+import com.example.data.model.ImageTypeFilter
 import com.example.data.model.SearchVerticalTab
 import com.example.data.model.SearchVideoResult
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +61,7 @@ class SearchRepository {
         val cleanQuery = query.trim()
         if (cleanQuery.isBlank()) return@withContext SearchPageState()
 
-        val cacheKey = "${cleanQuery.lowercase(Locale.ROOT)}|${filters.language}|${filters.timeRange}|${filters.exactMatch}|${filters.deepSearch}|$ageFilterGroup"
+        val cacheKey = "${cleanQuery.lowercase(Locale.ROOT)}|${filters.language}|${filters.timeRange}|${filters.exactMatch}|${filters.deepSearch}|${filters.deepImageSearch}|${filters.imageSizeFilter}|${filters.imageOrientationFilter}|${filters.imageTypeFilter}|$ageFilterGroup"
         val now = System.currentTimeMillis()
         synchronized(searchCache) {
             searchCache[cacheKey]?.takeIf { now - it.timestampMs < SEARCH_CACHE_TTL_MS }?.let { cached ->
@@ -81,18 +84,29 @@ class SearchRepository {
             val ddgInstantTask = async { fetchDuckDuckGoInstantAnswer(cleanQuery) }
             val wikiSearchTask = async { fetchWikipediaSearch(cleanQuery, filters) }
             val ddgHtmlTask = async { fetchDuckDuckGoLite(effectiveQuery, filters, ageFilterGroup) }
-            val commonsImagesTask = async { fetchWikimediaImages(cleanQuery) }
+            val isDeepImages = filters.deepImageSearch || filters.deepSearch
+            val commonsImagesTask = async { fetchWikimediaImages(cleanQuery, limit = if (isDeepImages) 30 else 20) }
             val enWikiImagesTask = async { fetchWikipediaPageImages("en", cleanQuery) }
             val ruWikiImagesTask = async { fetchWikipediaPageImages("ru", cleanQuery) }
+            val openverseImagesTask = async {
+                if (isDeepImages) fetchOpenverseImages(cleanQuery, filters) else emptyList()
+            }
             val videosTask = async { fetchDailymotionVideos(cleanQuery) }
             val booksTask = async { fetchOpenLibraryBooks(cleanQuery) }
             val newsTask = async { fetchSearchNews(cleanQuery, filters) }
             val productsTask = async { fetchDummyJsonProducts(cleanQuery) }
             val financeTask = async { fetchLiveFinanceQuotes(cleanQuery) }
 
-            val mergedImages = (commonsImagesTask.await() + enWikiImagesTask.await() + ruWikiImagesTask.await())
-                .distinctBy { it.imageUrl }
-                .take(24)
+            val mergedRawImages = (
+                commonsImagesTask.await() +
+                    openverseImagesTask.await() +
+                    enWikiImagesTask.await() +
+                    ruWikiImagesTask.await()
+                ).distinctBy { it.imageUrl }
+            val maxImgCount = if (isDeepImages) 48 else 24
+            val mergedImages = filterImagesLocally(mergedRawImages, filters)
+                .ifEmpty { mergedRawImages }
+                .take(maxImgCount)
 
             SearchPayload(
                 instantAnswer = wikiSummaryTask.await() ?: ddgInstantTask.await(),
@@ -336,8 +350,8 @@ class SearchRepository {
      * Real high-quality images from Wikimedia Commons API with origin=* and
      * relaxed thumbnail filtering (skips vector/document formats, keeps raster photos).
      */
-    private fun fetchWikimediaImages(query: String): List<SearchImageResult> {
-        val url = buildWikimediaCommonsImageSearchUrl(query)
+    private fun fetchWikimediaImages(query: String, limit: Int = 20): List<SearchImageResult> {
+        val url = buildWikimediaCommonsImageSearchUrl(query, limit = limit)
         return runCatching {
             val req = Request.Builder()
                 .url(url)
@@ -366,6 +380,7 @@ class SearchRepository {
                     val w = info.optInt("width", 0)
                     val h = info.optInt("height", 0)
                     val dim = if (w > 0 && h > 0) "${w}x$h" else "HD"
+                    val isPng = lowerCheck.substringBefore('?').endsWith(".png")
                     list.add(
                         SearchImageResult(
                             title = rawTitle.ifBlank { query },
@@ -373,11 +388,61 @@ class SearchRepository {
                             fullImageUrl = fullUrl,
                             sourceUrl = info.optString("descriptionurl").ifBlank { fullUrl },
                             domain = "commons.wikimedia.org",
-                            dimensions = dim
+                            dimensions = dim,
+                            width = w,
+                            height = h,
+                            isTransparentPng = isPng
                         )
                     )
                 }
-                list.take(18)
+                list.take(limit)
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    /**
+     * Real open-licensed high-res images from Openverse API (no API key required).
+     * Used when Deep Image Search is enabled to supply 30+ multi-source photos.
+     */
+    private fun fetchOpenverseImages(query: String, filters: SearchFilterState): List<SearchImageResult> {
+        val url = buildOpenverseImageSearchUrl(query, filters)
+        return runCatching {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", "ORETMBrowser/4.5 (ZIORDR Studio)")
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return emptyList()
+                val results = JSONObject(resp.body?.string().orEmpty()).optJSONArray("results") ?: return emptyList()
+                val list = mutableListOf<SearchImageResult>()
+                for (i in 0 until results.length()) {
+                    val obj = results.optJSONObject(i) ?: continue
+                    val thumbUrl = obj.optString("thumbnail").ifBlank { obj.optString("url") }
+                    val fullUrl = obj.optString("url").ifBlank { thumbUrl }
+                    if (!thumbUrl.startsWith("http")) continue
+                    val lower = fullUrl.lowercase(Locale.ROOT).substringBefore('?')
+                    if (UNSUPPORTED_IMAGE_EXTENSIONS.any { lower.endsWith(it) }) continue
+                    val w = obj.optInt("width", 0)
+                    val h = obj.optInt("height", 0)
+                    val dim = if (w > 0 && h > 0) "${w}x$h" else "HD"
+                    val title = HtmlEntityDecoder.decode(obj.optString("title")).trim().ifBlank { query }
+                    val source = obj.optString("foreign_landing_url").ifBlank { fullUrl }
+                    val provider = obj.optString("source").ifBlank { "openverse.org" }
+                    list.add(
+                        SearchImageResult(
+                            title = title,
+                            imageUrl = thumbUrl,
+                            fullImageUrl = fullUrl,
+                            sourceUrl = source,
+                            domain = provider,
+                            dimensions = dim,
+                            width = w,
+                            height = h,
+                            isTransparentPng = lower.endsWith(".png")
+                        )
+                    )
+                }
+                list
             }
         }.getOrDefault(emptyList())
     }
@@ -420,7 +485,10 @@ class SearchRepository {
                             fullImageUrl = fullUrl,
                             sourceUrl = pageUrl,
                             domain = "$lang.wikipedia.org",
-                            dimensions = dim
+                            dimensions = dim,
+                            width = w,
+                            height = h,
+                            isTransparentPng = lower.endsWith(".png")
                         )
                     )
                 }
@@ -983,9 +1051,58 @@ class SearchRepository {
             )
         }
 
-        fun buildWikimediaCommonsImageSearchUrl(query: String): String {
+        fun buildWikimediaCommonsImageSearchUrl(query: String, limit: Int = 20): String {
             val enc = Uri.encode(query.trim())
-            return "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=$enc&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|size&iiurlwidth=600&format=json&origin=*"
+            val safeLimit = limit.coerceIn(10, 40)
+            return "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=$enc&gsrnamespace=6&gsrlimit=$safeLimit&prop=imageinfo&iiprop=url|size&iiurlwidth=600&format=json&origin=*"
+        }
+
+        fun buildOpenverseImageSearchUrl(query: String, filters: SearchFilterState = SearchFilterState()): String {
+            val enc = Uri.encode(query.trim())
+            val params = buildString {
+                append("https://api.openverse.org/v1/images/?q=$enc&page_size=20&mature=false")
+                when (filters.imageOrientationFilter) {
+                    ImageOrientationFilter.PORTRAIT -> append("&aspect_ratio=tall")
+                    ImageOrientationFilter.SQUARE -> append("&aspect_ratio=square")
+                    ImageOrientationFilter.LANDSCAPE -> append("&aspect_ratio=wide")
+                    ImageOrientationFilter.ALL -> Unit
+                }
+                when (filters.imageSizeFilter) {
+                    ImageSizeFilter.LARGE, ImageSizeFilter.HD, ImageSizeFilter.WALLPAPER -> append("&size=large")
+                    ImageSizeFilter.ALL -> Unit
+                }
+                when (filters.imageTypeFilter) {
+                    ImageTypeFilter.PHOTO -> append("&category=photograph")
+                    ImageTypeFilter.ART_3D -> append("&category=illustration")
+                    ImageTypeFilter.PNG_TRANSPARENT -> append("&extension=png")
+                    ImageTypeFilter.ALL -> Unit
+                }
+            }
+            return params
+        }
+
+        fun filterImagesLocally(images: List<SearchImageResult>, filters: SearchFilterState): List<SearchImageResult> {
+            return images.filter { img ->
+                val sizeOk = when (filters.imageSizeFilter) {
+                    ImageSizeFilter.ALL -> true
+                    ImageSizeFilter.LARGE -> img.width == 0 || maxOf(img.width, img.height) >= 800
+                    ImageSizeFilter.HD -> img.width == 0 || maxOf(img.width, img.height) >= 1200
+                    ImageSizeFilter.WALLPAPER -> img.width == 0 || maxOf(img.width, img.height) >= 1600
+                }
+                val orientOk = when (filters.imageOrientationFilter) {
+                    ImageOrientationFilter.ALL -> true
+                    ImageOrientationFilter.PORTRAIT -> img.width == 0 || img.height == 0 || img.height > img.width * 1.08f
+                    ImageOrientationFilter.SQUARE -> img.width == 0 || img.height == 0 || kotlin.math.abs(img.width - img.height).toFloat() / maxOf(img.width, img.height) <= 0.22f
+                    ImageOrientationFilter.LANDSCAPE -> img.width == 0 || img.height == 0 || img.width > img.height * 1.08f
+                }
+                val typeOk = when (filters.imageTypeFilter) {
+                    ImageTypeFilter.ALL -> true
+                    ImageTypeFilter.PHOTO -> !img.isTransparentPng
+                    ImageTypeFilter.ART_3D -> img.title.contains("3d", true) || img.title.contains("art", true) || img.title.contains("render", true) || img.domain.contains("openverse", true)
+                    ImageTypeFilter.PNG_TRANSPARENT -> img.isTransparentPng || img.fullImageUrl.lowercase(Locale.ROOT).contains(".png")
+                }
+                sizeOk && orientOk && typeOk
+            }
         }
 
         fun buildWikipediaPageImagesUrl(lang: String, query: String): String {

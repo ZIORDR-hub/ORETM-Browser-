@@ -251,6 +251,10 @@ fun OretmBrowserApp(
     var dismissedHttpWarningUrl by remember { mutableStateOf<String?>(null) }
     var showSiteLockSheet by remember { mutableStateOf(false) }
     var zenModeEnabled by remember { mutableStateOf(false) }
+    var zoomLoupeEnabled by remember { mutableStateOf(false) }
+    var contextMenuTarget by remember { mutableStateOf<com.example.ui.components.BrowserContextTarget?>(null) }
+    var previewImageUrl by remember { mutableStateOf<String?>(null) }
+    var activePrintWebView by remember { mutableStateOf<android.webkit.WebView?>(null) }
     var pipMediaState by remember { mutableStateOf<com.example.ui.components.FloatingMediaPipState?>(null) }
 
     val runWithBiometricGate: (com.example.data.local.BiometricGateTarget, () -> Unit) -> Unit = { target, action ->
@@ -708,7 +712,18 @@ fun OretmBrowserApp(
                             onDownloadStarted = viewModel::recordDownload,
                             onOpenReaderMode = viewModel::openReaderModeForActiveTab,
                             onOpenExternal = openExternalUrl,
-                            onRetry = { viewModel.reloadActiveTab(bypassCache = true) }
+                            onRetry = { viewModel.reloadActiveTab(bypassCache = true) },
+                            onPlayOfflineGame = viewModel::openStarfallEasterEgg,
+                            onLongPressImage = { imgUrl, linkUrl ->
+                                contextMenuTarget = com.example.ui.components.BrowserContextTarget.Image(imgUrl, linkUrl)
+                            },
+                            onLongPressPage = {
+                                contextMenuTarget = com.example.ui.components.BrowserContextTarget.PageBackground(
+                                    pageUrl = activeTab.url,
+                                    pageTitle = activeTab.title
+                                )
+                            },
+                            onActiveWebViewChanged = { wv -> activePrintWebView = wv }
                         )
                     }
                 }
@@ -842,6 +857,7 @@ fun OretmBrowserApp(
                     onSyncHistoryChange = viewModel::setSyncHistory,
                     onSyncPasswordsChange = viewModel::setSyncPasswords,
                     onSearchEngineChange = viewModel::setSearchEngine,
+                    onOpenSearchEngineOnLaunchChange = viewModel::setOpenSearchEngineOnLaunch,
                     onAddressBarPositionChange = viewModel::setAddressBarPosition,
                     onShieldLevelChange = viewModel::setShieldLevel,
                     onBlockAdTrackersChange = viewModel::setBlockAdTrackers,
@@ -1271,7 +1287,9 @@ fun OretmBrowserApp(
                 onToggleTurboMode = viewModel::setTurboModeEnabled,
                 onToggleOptimizedMode = viewModel::setOptimizedModeEnabled,
                 zenModeEnabled = zenModeEnabled,
-                onToggleZenMode = { zenModeEnabled = !zenModeEnabled }
+                onToggleZenMode = { zenModeEnabled = !zenModeEnabled },
+                zoomLoupeEnabled = zoomLoupeEnabled,
+                onToggleZoomLoupe = { zoomLoupeEnabled = !zoomLoupeEnabled }
             )
 
             AssistantSheetOverlay(
@@ -1505,8 +1523,112 @@ fun OretmBrowserApp(
                         viewModel.openResolvedUrlInTab("https://www.geoguessr.com/seterra")
                     },
                     zenModeEnabled = zenModeEnabled,
-                    onToggleZenMode = { zenModeEnabled = !zenModeEnabled }
+                    onToggleZenMode = { zenModeEnabled = !zenModeEnabled },
+                    zoomLoupeEnabled = zoomLoupeEnabled,
+                    onToggleZoomLoupe = { zoomLoupeEnabled = !zoomLoupeEnabled }
                 )
+            }
+
+            when (val target = contextMenuTarget) {
+                is com.example.ui.components.BrowserContextTarget.Image -> {
+                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                    com.example.ui.components.ImageContextMenuSheet(
+                        imageUrl = target.imageUrl,
+                        linkUrl = target.linkUrl,
+                        onDismiss = { contextMenuTarget = null },
+                        onOpenInNewTab = { url -> viewModel.openNewTab(isIncognito = false, url = url) },
+                        onOpenInGroupTab = { url ->
+                            viewModel.createGroupTab("Группа", com.example.data.model.TabGroupColor.BLUE)
+                            viewModel.openResolvedUrlInTab(url)
+                        },
+                        onOpenInIncognito = { url ->
+                            runWithBiometricGate(com.example.data.local.BiometricGateTarget.INCOGNITO) {
+                                viewModel.openNewTab(isIncognito = true, url = url)
+                            }
+                        },
+                        onPreviewImage = { url -> previewImageUrl = url },
+                        onSearchWithLens = { url ->
+                            runCatching { viewModel.openLensWithImage(android.net.Uri.parse(url)) }
+                                .onFailure { viewModel.openScreen(BrowserOverlayScreen.LENS_SCANNER) }
+                        },
+                        onDownloadImage = { url ->
+                            runCatching {
+                                val fileName = android.webkit.URLUtil.guessFileName(url, null, "image/*")
+                                val req = android.app.DownloadManager.Request(android.net.Uri.parse(url)).apply {
+                                    setTitle(fileName)
+                                    setDescription("ORETM Browser")
+                                    setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                    setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "ORETM/$fileName")
+                                }
+                                (context.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as android.app.DownloadManager).enqueue(req)
+                                viewModel.recordDownload(fileName, url, "image/*", 0L, "COMPLETED", "Downloads/ORETM/$fileName")
+                                viewModel.showMessage("Скачивание начато: $fileName")
+                            }.onFailure { viewModel.showMessage("Не удалось скачать изображение") }
+                        },
+                        onCopyImage = { url ->
+                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("ORETM Image", url))
+                            viewModel.showMessage("Адрес изображения скопирован")
+                        },
+                        onCopyLinkAddress = { url ->
+                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("ORETM Link", url))
+                            viewModel.showMessage("Ссылка скопирована")
+                        },
+                        onShareLink = { url -> shareLink(activeTab.title.ifBlank { "ORETM" }, url) }
+                    )
+                }
+                is com.example.ui.components.BrowserContextTarget.PageBackground -> {
+                    com.example.ui.components.PageContextMenuSheet(
+                        pageUrl = target.pageUrl,
+                        pageTitle = target.pageTitle,
+                        canGoBack = activeTab.canGoBack,
+                        canGoForward = activeTab.canGoForward,
+                        onDismiss = { contextMenuTarget = null },
+                        onBack = viewModel::goBack,
+                        onForward = viewModel::goForward,
+                        onReload = { viewModel.reloadActiveTab(bypassCache = true) },
+                        onDownloadPage = viewModel::downloadActivePage,
+                        onPrintPage = {
+                            val wv = activePrintWebView
+                            val pm = context.getSystemService(android.content.Context.PRINT_SERVICE) as? android.print.PrintManager
+                            if (wv != null && pm != null) {
+                                runCatching {
+                                    val jobName = "ORETM - ${target.pageTitle.ifBlank { "Страница" }}"
+                                    pm.print(jobName, wv.createPrintDocumentAdapter(jobName), android.print.PrintAttributes.Builder().build())
+                                }.onFailure { viewModel.showMessage("Не удалось открыть печать") }
+                            } else viewModel.showMessage("Откройте веб-страницу для печати")
+                        },
+                        onSharePage = { if (target.pageUrl.isNotBlank()) shareLink(target.pageTitle.ifBlank { "ORETM" }, target.pageUrl) },
+                        onOpenReaderMode = viewModel::openReaderModeForActiveTab,
+                        onCreateQrCode = { showQrGeneratorDialog = true },
+                        onTranslatePage = { viewModel.toggleTranslateDialog(true) }
+                    )
+                }
+                null -> Unit
+            }
+
+            previewImageUrl?.let { imgUrl ->
+                com.example.ui.components.ImagePreviewFullscreenDialog(
+                    imageUrl = imgUrl,
+                    onDismiss = { previewImageUrl = null },
+                    onDownload = { url ->
+                        runCatching {
+                            val fileName = android.webkit.URLUtil.guessFileName(url, null, "image/*")
+                            val req = android.app.DownloadManager.Request(android.net.Uri.parse(url)).apply {
+                                setTitle(fileName)
+                                setDescription("ORETM Browser")
+                                setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "ORETM/$fileName")
+                            }
+                            (context.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as android.app.DownloadManager).enqueue(req)
+                            viewModel.recordDownload(fileName, url, "image/*", 0L, "COMPLETED", "Downloads/ORETM/$fileName")
+                            viewModel.showMessage("Скачивание начато: $fileName")
+                        }.onFailure { viewModel.showMessage("Не удалось скачать изображение") }
+                    }
+                )
+            }
+
+            if (zoomLoupeEnabled) {
+                com.example.ui.components.ZoomLoupeOverlay(onClose = { zoomLoupeEnabled = false })
             }
 
             if (showSiteLockSheet) {

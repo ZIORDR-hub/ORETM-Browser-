@@ -7,49 +7,64 @@ enum class SearchEngine(
     val displayName: String,
     val shortCode: String,
     val searchUrlTemplate: String,
-    val accentHex: Long
+    val accentHex: Long,
+    val homeUrl: String = ""
 ) {
+    ORETM(
+        displayName = "ORETM Поиск",
+        shortCode = "O",
+        searchUrlTemplate = "https://duckduckgo.com/?q=%s",
+        accentHex = 0xFF6366F1,
+        homeUrl = ""
+    ),
     GOOGLE(
         displayName = "Google",
         shortCode = "G",
         searchUrlTemplate = "https://www.google.com/search?q=%s",
-        accentHex = 0xFF4285F4
+        accentHex = 0xFF4285F4,
+        homeUrl = "https://www.google.com"
     ),
     DUCKDUCKGO(
         displayName = "DuckDuckGo",
         shortCode = "DDG",
         searchUrlTemplate = "https://duckduckgo.com/?q=%s",
-        accentHex = 0xFFDE5833
+        accentHex = 0xFFDE5833,
+        homeUrl = "https://duckduckgo.com"
     ),
     YANDEX(
         displayName = "Яндекс",
         shortCode = "Я",
         searchUrlTemplate = "https://yandex.ru/search/?text=%s",
-        accentHex = 0xFFFC3F1D
+        accentHex = 0xFFFC3F1D,
+        homeUrl = "https://ya.ru"
     ),
     BING(
         displayName = "Bing",
         shortCode = "B",
         searchUrlTemplate = "https://www.bing.com/search?q=%s",
-        accentHex = 0xFF008373
+        accentHex = 0xFF008373,
+        homeUrl = "https://www.bing.com"
     ),
     BRAVE(
         displayName = "Brave Search",
         shortCode = "BR",
         searchUrlTemplate = "https://search.brave.com/search?q=%s",
-        accentHex = 0xFFFB542B
+        accentHex = 0xFFFB542B,
+        homeUrl = "https://search.brave.com"
     ),
     STARTPAGE(
         displayName = "Startpage",
         shortCode = "SP",
         searchUrlTemplate = "https://www.startpage.com/do/search?q=%s",
-        accentHex = 0xFF6573FF
+        accentHex = 0xFF6573FF,
+        homeUrl = "https://www.startpage.com"
     ),
     ECOSIA(
         displayName = "Ecosia",
         shortCode = "EC",
         searchUrlTemplate = "https://www.ecosia.org/search?q=%s",
-        accentHex = 0xFF3E9B4F
+        accentHex = 0xFF3E9B4F,
+        homeUrl = "https://www.ecosia.org"
     )
 }
 
@@ -210,7 +225,8 @@ enum class IconVisualStyle(val displayName: String, val subtitle: String) {
     COLOR_OS_15("ColorOS 15", "Чистые современные иконки с двухслойным контрастом"),
     FROST_GLASS("Frost Glass", "Матовый лёд с тонкой полупрозрачной обводкой"),
     DUOTONE_PRO("DuoTone Pro", "Двухцветный вектор с мягкой заливкой второго плана"),
-    RETRO_CLAY("Retro Clay", "Объёмные матовые глиняные значки без бликов")
+    RETRO_CLAY("Retro Clay", "Объёмные матовые глиняные значки без бликов"),
+    COLOR_MINIMAL("Color Minimal", "Тонкие чистые контуры с яркими цветными акцентами")
 }
 
 enum class TransitionAnimStyle(val displayName: String, val subtitle: String) {

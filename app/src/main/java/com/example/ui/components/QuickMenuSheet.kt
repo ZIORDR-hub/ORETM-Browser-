@@ -118,7 +118,9 @@ fun ChromeQuickMenuOverlay(
     onToggleTurboMode: (Boolean) -> Unit = {},
     onToggleOptimizedMode: (Boolean) -> Unit = {},
     zenModeEnabled: Boolean = false,
-    onToggleZenMode: () -> Unit = {}
+    onToggleZenMode: () -> Unit = {},
+    zoomLoupeEnabled: Boolean = false,
+    onToggleZoomLoupe: () -> Unit = {}
 ) {
     val ext = LocalOretmColors.current
     val strings = LocalAppStrings.current
@@ -551,6 +553,35 @@ fun ChromeQuickMenuOverlay(
                                         onDismiss()
                                     },
                                     activeColor = Color(0xFF6366F1)
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .clickable {
+                                        onToggleZoomLoupe()
+                                        onDismiss()
+                                    }
+                                    .padding(start = 14.dp, end = 10.dp)
+                                    .testTag("menu_zoom_loupe"),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                MenuIconBadge(color = Color(0xFF0EA5E9)) {
+                                    OretmIcons.FindInPage(size = 18.dp, tint = Color.White)
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Экранная лупа (Zoom Loupe)", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("Стеклянное увеличение 1.5x / 2x / 3x", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                }
+                                OretmExpressiveSwitch(
+                                    checked = zoomLoupeEnabled,
+                                    onCheckedChange = {
+                                        onToggleZoomLoupe()
+                                        onDismiss()
+                                    },
+                                    activeColor = Color(0xFF0EA5E9)
                                 )
                             }
                             ChromeMenuRow(

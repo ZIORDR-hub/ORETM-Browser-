@@ -357,12 +357,37 @@ enum class SearchTimeFilter(val labelRu: String) {
     MONTH("За месяц")
 }
 
+enum class ImageSizeFilter(val labelRu: String) {
+    ALL("Все размеры"),
+    LARGE("Большие"),
+    HD("HD"),
+    WALLPAPER("Обои")
+}
+
+enum class ImageOrientationFilter(val labelRu: String) {
+    ALL("Любая"),
+    PORTRAIT("Вертикальные"),
+    SQUARE("Квадратные"),
+    LANDSCAPE("Горизонтальные")
+}
+
+enum class ImageTypeFilter(val labelRu: String) {
+    ALL("Все типы"),
+    PHOTO("Фото"),
+    ART_3D("3D и Арт"),
+    PNG_TRANSPARENT("PNG фон")
+}
+
 @Immutable
 data class SearchFilterState(
     val language: SearchLanguageFilter = SearchLanguageFilter.ALL,
     val timeRange: SearchTimeFilter = SearchTimeFilter.ANY,
     val exactMatch: Boolean = false,
-    val deepSearch: Boolean = false
+    val deepSearch: Boolean = false,
+    val deepImageSearch: Boolean = false,
+    val imageSizeFilter: ImageSizeFilter = ImageSizeFilter.ALL,
+    val imageOrientationFilter: ImageOrientationFilter = ImageOrientationFilter.ALL,
+    val imageTypeFilter: ImageTypeFilter = ImageTypeFilter.ALL
 )
 
 @Immutable
@@ -372,7 +397,10 @@ data class SearchImageResult(
     val fullImageUrl: String = imageUrl,
     val sourceUrl: String,
     val domain: String,
-    val dimensions: String = "HD"
+    val dimensions: String = "HD",
+    val width: Int = 0,
+    val height: Int = 0,
+    val isTransparentPng: Boolean = false
 )
 
 @Immutable

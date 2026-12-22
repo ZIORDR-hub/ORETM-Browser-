@@ -159,6 +159,31 @@ object OretmIcons {
             val sw = (w * 0.14f).coerceAtLeast(1.8.dp.toPx())
             val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
             when (engine) {
+                SearchEngine.ORETM -> {
+                    val c = Offset(w * 0.5f, h * 0.5f)
+                    if (!mono) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                listOf(Color(0xFF818CF8).copy(alpha = 0.35f), Color.Transparent),
+                                center = c,
+                                radius = w * 0.52f
+                            ),
+                            radius = w * 0.52f,
+                            center = c
+                        )
+                        drawCircle(
+                            brush = Brush.linearGradient(
+                                listOf(Color(0xFF6366F1), Color(0xFF0EA5E9))
+                            ),
+                            radius = w * 0.42f,
+                            center = c
+                        )
+                        drawCircle(Color.White, w * 0.20f, c, style = Stroke(width = w * 0.11f))
+                    } else {
+                        drawCircle(paletteTint, w * 0.36f, c, style = stroke)
+                        drawCircle(paletteTint, w * 0.10f, c)
+                    }
+                }
                 SearchEngine.GOOGLE -> {
                     val arcTopLeft = Offset(w * 0.16f, h * 0.16f)
                     val arcSize = Size(w * 0.68f, h * 0.68f)

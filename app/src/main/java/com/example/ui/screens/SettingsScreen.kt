@@ -113,6 +113,7 @@ fun SettingsScreen(
     onSyncHistoryChange: (Boolean) -> Unit,
     onSyncPasswordsChange: (Boolean) -> Unit,
     onSearchEngineChange: (SearchEngine) -> Unit,
+    onOpenSearchEngineOnLaunchChange: (Boolean) -> Unit = {},
     onAddressBarPositionChange: (AddressBarPosition) -> Unit,
     onShieldLevelChange: (ShieldLevel) -> Unit,
     onBlockAdTrackersChange: (Boolean) -> Unit,
@@ -252,6 +253,7 @@ fun SettingsScreen(
                 onOpenFileExplorer = onOpenFileExplorer,
                 onOpenUnifiedLibrary = onOpenUnifiedLibrary,
                 onSearchEngineChange = onSearchEngineChange,
+                onOpenSearchEngineOnLaunchChange = onOpenSearchEngineOnLaunchChange,
                 onAddressBarPositionChange = onAddressBarPositionChange,
                 onShowMessage = onShowMessage
             )
@@ -481,6 +483,7 @@ private fun MainAyuStyleSettingsPage(
     onOpenFileExplorer: () -> Unit,
     onOpenUnifiedLibrary: () -> Unit,
     onSearchEngineChange: (SearchEngine) -> Unit,
+    onOpenSearchEngineOnLaunchChange: (Boolean) -> Unit = {},
     onAddressBarPositionChange: (AddressBarPosition) -> Unit,
     onShowMessage: (String) -> Unit
 ) {
@@ -1037,6 +1040,38 @@ private fun MainAyuStyleSettingsPage(
                                 testTag = "settings_search_engine_row",
                                 onClick = { showSearchEnginePicker = true }
                             )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onOpenSearchEngineOnLaunchChange(!settings.openSearchEngineOnLaunch) }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                                    .testTag("settings_open_search_on_launch_row"),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Открывать поисковик как основной экран",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = LocalOretmColors.current.textPrimary
+                                    )
+                                    Text(
+                                        text = if (settings.openSearchEngineOnLaunch && settings.searchEngine.homeUrl.isNotBlank()) {
+                                            "При запуске откроется ${settings.searchEngine.displayName}"
+                                        } else {
+                                            "Показывается стартовая страница ORETM"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = LocalOretmColors.current.textSecondary
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                com.example.ui.components.OretmExpressiveSwitch(
+                                    checked = settings.openSearchEngineOnLaunch,
+                                    onCheckedChange = onOpenSearchEngineOnLaunchChange,
+                                    activeColor = Color(0xFF4572C9),
+                                    modifier = Modifier.testTag("settings_open_search_on_launch_switch")
+                                )
+                            }
                             DarkSettingsRow(
                                 title = strings.tabsLabel,
                                 subtitle = "Автозакрытие, группы и подтверждение закрытия",
@@ -1245,6 +1280,31 @@ private fun MainAyuStyleSettingsPage(
             title = { Text("Поисковая система") },
             text = {
                 Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { onOpenSearchEngineOnLaunchChange(!settings.openSearchEngineOnLaunch) }
+                            .padding(vertical = 8.dp, horizontal = 4.dp)
+                            .testTag("dialog_open_search_on_launch"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Открывать поисковик сразу при запуске",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                text = "Вместо стартовой страницы ORETM",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        com.example.ui.components.OretmExpressiveSwitch(
+                            checked = settings.openSearchEngineOnLaunch,
+                            onCheckedChange = onOpenSearchEngineOnLaunchChange
+                        )
+                    }
                     SearchEngine.entries.forEach { engine ->
                         Row(
                             modifier = Modifier
@@ -1268,7 +1328,16 @@ private fun MainAyuStyleSettingsPage(
                             Spacer(modifier = Modifier.width(6.dp))
                             OretmIcons.SearchEngineGlyph(engine = engine, size = 20.dp)
                             Spacer(modifier = Modifier.width(10.dp))
-                            Text(engine.displayName, style = MaterialTheme.typography.bodyLarge)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(engine.displayName, style = MaterialTheme.typography.bodyLarge)
+                                if (engine.homeUrl.isNotBlank()) {
+                                    Text(
+                                        engine.homeUrl.removePrefix("https://"),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                         }
                     }
                 }

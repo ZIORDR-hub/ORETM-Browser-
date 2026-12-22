@@ -227,7 +227,15 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         initialValue = emptyList()
     )
 
-    private val initialTab = BrowserTab(title = "Новая вкладка", isHome = true)
+    private val initialStartupUrl = if (settingsRepository.readOpenSearchEngineOnLaunchSync()) {
+        settingsRepository.readSearchEngineSync().homeUrl.takeIf { it.isNotBlank() }
+    } else null
+    private val initialTab = BrowserTab(
+        title = if (initialStartupUrl != null) settingsRepository.readSearchEngineSync().displayName else "Новая вкладка",
+        url = initialStartupUrl.orEmpty(),
+        isHome = initialStartupUrl == null,
+        isLoading = initialStartupUrl != null
+    )
     private val _tabs = MutableStateFlow(listOf(initialTab))
     val tabs: StateFlow<List<BrowserTab>> = _tabs.asStateFlow()
 
@@ -1007,20 +1015,27 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             _showQuickMenu.value = false
             return
         }
+        val effectiveUrl = url ?: if (!isIncognito && settings.value.openSearchEngineOnLaunch) {
+            settings.value.searchEngine.homeUrl.takeIf { it.isNotBlank() }
+        } else null
         val newTab = BrowserTab(
-            title = if (isIncognito) "Инкогнито" else "Новая вкладка",
-            url = url.orEmpty(),
+            title = when {
+                isIncognito -> "Инкогнито"
+                !effectiveUrl.isNullOrBlank() && url == null -> settings.value.searchEngine.displayName
+                else -> "Новая вкладка"
+            },
+            url = effectiveUrl.orEmpty(),
             isIncognito = isIncognito,
-            isHome = url.isNullOrBlank(),
-            isLoading = !url.isNullOrBlank()
+            isHome = effectiveUrl.isNullOrBlank(),
+            isLoading = !effectiveUrl.isNullOrBlank()
         )
         _tabs.update { it + newTab }
         _activeTabId.value = newTab.id
         _activeScreen.value = BrowserOverlayScreen.NONE
         _showQuickMenu.value = false
         closeFindInPage()
-        if (!url.isNullOrBlank()) {
-            _webViewCommands.tryEmit(WebViewCommand.LoadUrl(newTab.id, url))
+        if (!effectiveUrl.isNullOrBlank()) {
+            _webViewCommands.tryEmit(WebViewCommand.LoadUrl(newTab.id, effectiveUrl))
         }
     }
 
@@ -2228,6 +2243,13 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun setSyncPasswords(enabled: Boolean) = viewModelScope.launch { settingsRepository.setSyncPasswords(enabled) }
 
     fun setSearchEngine(engine: SearchEngine) = viewModelScope.launch { settingsRepository.setSearchEngine(engine) }
+    fun setOpenSearchEngineOnLaunch(enabled: Boolean) = viewModelScope.launch {
+        settingsRepository.setOpenSearchEngineOnLaunch(enabled)
+        showMessage(
+            if (enabled) "Запуск сразу в ${settings.value.searchEngine.displayName}"
+            else "Стартовая страница ORETM включена"
+        )
+    }
     fun setAddressBarPosition(pos: AddressBarPosition) = viewModelScope.launch { settingsRepository.setAddressBarPosition(pos) }
     fun setAddressBarShape(shape: AddressBarShapeStyle) = viewModelScope.launch { settingsRepository.setAddressBarShape(shape) }
     fun setVoiceSuggestions(enabled: Boolean) = viewModelScope.launch { settingsRepository.setVoiceSuggestions(enabled) }

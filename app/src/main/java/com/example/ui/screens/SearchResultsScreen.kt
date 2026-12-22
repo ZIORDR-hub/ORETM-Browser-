@@ -127,6 +127,17 @@ fun SearchResultsScreen(
         searchState.filters.timeRange != SearchTimeFilter.ANY ||
         searchState.filters.exactMatch
 
+    val displayedImages = remember(searchState.images, searchState.filters) {
+        val filtered = com.example.data.network.SearchRepository.filterImagesLocally(
+            searchState.images,
+            searchState.filters
+        )
+        filtered.ifEmpty { searchState.images }
+    }
+    val displayedImageRows = remember(displayedImages) {
+        displayedImages.chunked(2)
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -774,8 +785,141 @@ fun SearchResultsScreen(
                             }
                         }
                         SearchVerticalTab.IMAGES -> {
-                            if (searchState.images.isEmpty()) {
-                                item {
+                            // Deep Image Search control bar & multi-filter chips
+                            item(key = "image_deep_controls", contentType = "image_controls") {
+                                val f = searchState.filters
+                                val deepImgOn = f.deepImageSearch || f.deepSearch
+                                val deepShape = RoundedCornerShape(16.dp)
+                                Column(
+                                    modifier = Modifier
+                                        .widthIn(max = 600.dp)
+                                        .fillMaxWidth()
+                                        .padding(bottom = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Surface(
+                                        shape = deepShape,
+                                        color = if (deepImgOn) Color(0xFF4F46E5).copy(alpha = 0.22f) else ext.bgCard,
+                                        border = if (!deepImgOn) BorderStroke(0.8.dp, ext.border.copy(alpha = 0.6f)) else null,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .iridescentShimmerBorder(
+                                                enabled = deepImgOn,
+                                                animated = deepImgOn,
+                                                shape = deepShape,
+                                                borderWidth = 1.25.dp,
+                                                alpha = 0.90f
+                                            )
+                                            .clip(deepShape)
+                                            .clickable {
+                                                onUpdateFilters(f.copy(deepImageSearch = !f.deepImageSearch))
+                                            }
+                                            .testTag("image_deep_search_toggle")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp)
+                                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                OretmMenuIcons.AiSparklesBadge(
+                                                    size = 18.dp,
+                                                    tint = if (deepImgOn) Color(0xFFA78BFA) else ext.accent
+                                                )
+                                                Column {
+                                                    Text(
+                                                        text = "Глубокий поиск изображений",
+                                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                                        color = if (deepImgOn) Color(0xFFE0E7FF) else ext.textPrimary
+                                                    )
+                                                    Text(
+                                                        text = if (deepImgOn) "30+ фото: Wikimedia + Openverse + Wikipedia" else "Включите для расширенной сетки из 3 источников",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = ext.textSecondary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                            Surface(
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = if (deepImgOn) Color(0xFF6366F1) else ext.bgElevated
+                                            ) {
+                                                Text(
+                                                    text = if (deepImgOn) "ВКЛ • ${searchState.images.size}" else "ВЫКЛ",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = if (deepImgOn) Color.White else ext.textSecondary,
+                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    // Size, Orientation, Type filter chip bar
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        com.example.data.model.ImageSizeFilter.entries.forEach { sf ->
+                                            val active = f.imageSizeFilter == sf
+                                            FilterChip(
+                                                selected = active,
+                                                onClick = { onUpdateFilters(f.copy(imageSizeFilter = sf)) },
+                                                label = { Text(sf.labelRu, maxLines = 1) },
+                                                modifier = Modifier
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("img_filter_size_${sf.name}")
+                                            )
+                                        }
+                                        com.example.data.model.ImageOrientationFilter.entries.drop(1).forEach { of ->
+                                            val active = f.imageOrientationFilter == of
+                                            FilterChip(
+                                                selected = active,
+                                                onClick = {
+                                                    onUpdateFilters(
+                                                        f.copy(
+                                                            imageOrientationFilter = if (active) com.example.data.model.ImageOrientationFilter.ALL else of
+                                                        )
+                                                    )
+                                                },
+                                                label = { Text(of.labelRu, maxLines = 1) },
+                                                modifier = Modifier
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("img_filter_orient_${of.name}")
+                                            )
+                                        }
+                                        com.example.data.model.ImageTypeFilter.entries.drop(1).forEach { tf ->
+                                            val active = f.imageTypeFilter == tf
+                                            FilterChip(
+                                                selected = active,
+                                                onClick = {
+                                                    onUpdateFilters(
+                                                        f.copy(
+                                                            imageTypeFilter = if (active) com.example.data.model.ImageTypeFilter.ALL else tf
+                                                        )
+                                                    )
+                                                },
+                                                label = { Text(tf.labelRu, maxLines = 1) },
+                                                modifier = Modifier
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("img_filter_type_${tf.name}")
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (displayedImages.isEmpty()) {
+                                item(key = "image_empty", contentType = "image_empty") {
                                     val enc = Uri.encode(searchState.query)
                                     Surface(
                                         modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(vertical = 12.dp),
@@ -814,7 +958,11 @@ fun SearchResultsScreen(
                                     }
                                 }
                             } else {
-                                items(searchState.images.chunked(2)) { pair ->
+                                items(
+                                    items = displayedImageRows,
+                                    key = { pair -> pair.joinToString("|") { it.imageUrl } },
+                                    contentType = { "image_grid_row" }
+                                ) { pair ->
                                     Row(
                                         modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1004,16 +1152,91 @@ fun SearchResultsScreen(
                     }
                 }
 
-                // Bottom Action Bar
+                // Bottom Action Bar: Similar Photos + 1-Click Download + Open Source
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .align(Alignment.BottomCenter)
-                        .background(Color.Black.copy(alpha = 0.65f))
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        .background(Color.Black.copy(alpha = 0.72f))
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFF334155),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable {
+                                val similarQuery = img.title
+                                    .replace(Regex("[^a-zA-Zа-яА-Я0-9 ]"), " ")
+                                    .trim()
+                                    .split(Regex("\\s+"))
+                                    .take(4)
+                                    .joinToString(" ")
+                                    .ifBlank { searchState.query }
+                                previewImage = null
+                                onUpdateFilters(searchState.filters.copy(deepImageSearch = true))
+                                onSearch(similarQuery)
+                            }
+                            .testTag("lightbox_similar_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Похожие",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFF10B981),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable {
+                                val downloadUrl = img.fullImageUrl.ifBlank { img.imageUrl }
+                                runCatching {
+                                    val fileName = android.webkit.URLUtil.guessFileName(downloadUrl, null, "image/jpeg")
+                                    val req = android.app.DownloadManager.Request(Uri.parse(downloadUrl)).apply {
+                                        setTitle(fileName)
+                                        setDescription("ORETM Deep Image Search")
+                                        setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                        setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "ORETM/$fileName")
+                                    }
+                                    val dm = lbContext.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+                                    dm.enqueue(req)
+                                    android.widget.Toast.makeText(lbContext, "Скачивание: $fileName", android.widget.Toast.LENGTH_SHORT).show()
+                                }.onFailure {
+                                    android.widget.Toast.makeText(lbContext, "Не удалось скачать файл", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                            .testTag("lightbox_download_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Скачать",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = Color(0xFF2563EB),
@@ -1029,17 +1252,18 @@ fun SearchResultsScreen(
                             .testTag("lightbox_open_source_button")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Открыть источник",
+                                text = "Источник",
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
+                                color = Color.White,
+                                maxLines = 1
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            OretmIcons.ExternalOpen(size = 16.dp, tint = Color.White)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            OretmIcons.ExternalOpen(size = 15.dp, tint = Color.White)
                         }
                     }
                 }

@@ -60,7 +60,9 @@ fun ToolsAndGamesSheet(
     onOpenUnitConverter: () -> Unit = {},
     onOpenGeographyQuiz: () -> Unit = {},
     zenModeEnabled: Boolean = false,
-    onToggleZenMode: () -> Unit = {}
+    onToggleZenMode: () -> Unit = {},
+    zoomLoupeEnabled: Boolean = false,
+    onToggleZoomLoupe: () -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val ext = LocalOretmColors.current
@@ -98,32 +100,23 @@ fun ToolsAndGamesSheet(
                         color = ext.textSecondary
                     )
                 }
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = if (zenModeEnabled) {
-                        Color(0xFF6366F1).copy(alpha = 0.22f)
-                    } else {
-                        ext.bgElevated
-                    },
-                    border = BorderStroke(
-                        1.dp,
-                        if (zenModeEnabled) Color(0xFF6366F1) else ext.glassBorder
-                    ),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .clickable {
-                            onToggleZenMode()
-                            onDismiss()
-                        }
-                        .testTag("tool_zen_mode")
-                ) {
-                    Text(
-                        text = if (zenModeEnabled) "Zen: ВКЛ" else "Zen",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = if (zenModeEnabled) Color(0xFF6366F1) else ext.textPrimary,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (zoomLoupeEnabled) Color(0xFF0EA5E9).copy(alpha = 0.22f) else ext.bgElevated,
+                        border = BorderStroke(1.dp, if (zoomLoupeEnabled) Color(0xFF0EA5E9) else ext.glassBorder),
+                        modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(999.dp)).clickable { onToggleZoomLoupe(); onDismiss() }.testTag("tool_zoom_loupe")
+                    ) {
+                        Text(if (zoomLoupeEnabled) "Лупа: ВКЛ" else "Лупа", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = if (zoomLoupeEnabled) Color(0xFF0EA5E9) else ext.textPrimary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (zenModeEnabled) Color(0xFF6366F1).copy(alpha = 0.22f) else ext.bgElevated,
+                        border = BorderStroke(1.dp, if (zenModeEnabled) Color(0xFF6366F1) else ext.glassBorder),
+                        modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(999.dp)).clickable { onToggleZenMode(); onDismiss() }.testTag("tool_zen_mode")
+                    ) {
+                        Text(if (zenModeEnabled) "Zen: ВКЛ" else "Zen", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = if (zenModeEnabled) Color(0xFF6366F1) else ext.textPrimary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
+                    }
                 }
             }
 
