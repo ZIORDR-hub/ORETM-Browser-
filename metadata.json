@@ -1,0 +1,6 @@
+{
+  "name": "ORETM Browser",
+  "description": "Fast Material 3 / Arc-inspired mobile web browser with 7 search engines, voice search, custom wallpapers, QR share, find-on-page, Reader Mode, ORETM Shield ad blocker, and incognito tabs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
