@@ -367,7 +367,7 @@ class MainActivityLaunchTest {
         composeRule.onNodeWithTag("start_lazy_column").performScrollToNode(hasTestTag("feed_tab_FOR_YOU"))
         composeRule.onNodeWithTag("feed_tab_FOR_YOU").performClick()
         composeRule.onNodeWithTag("start_lazy_column").performScrollToNode(hasTestTag("most_read_card"))
-        composeRule.onNodeWithTag("most_read_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("most_read_card").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithTag("start_lazy_column").performScrollToNode(hasTestTag("feed_tab_PERSONAL"))
         composeRule.onNodeWithTag("feed_tab_PERSONAL").performClick()
@@ -1494,11 +1494,114 @@ class MainActivityLaunchTest {
         waitForTag("menu_settings")
         composeRule.onNodeWithTag("menu_settings").performScrollTo().performClick()
         waitForTag("settings_lazy_column")
-        composeRule.onNodeWithTag("settings_lazy_column").performScrollToNode(hasTestTag("settings_open_search_on_launch_row"))
-        composeRule.onNodeWithTag("settings_open_search_on_launch_switch").assertExists().performClick()
+        val settingsRepo = com.example.data.local.SettingsRepository(composeRule.activity)
+        val vm = androidx.lifecycle.ViewModelProvider(composeRule.activity)[com.example.ui.viewmodel.BrowserViewModel::class.java]
+        try {
+            composeRule.onNodeWithTag("settings_lazy_column").performScrollToNode(hasTestTag("settings_open_search_on_launch_row"))
+            composeRule.onNodeWithTag("settings_open_search_on_launch_switch").assertExists().performClick()
+            composeRule.waitForIdle()
+            assertTrue(settingsRepo.readOpenSearchEngineOnLaunchSync())
+        } finally {
+            vm.setOpenSearchEngineOnLaunch(false)
+            settingsRepo.saveOpenSearchEngineOnLaunchSync(false)
+            composeRule.waitForIdle()
+        }
+    }
+
+    @Test
+    fun `news feed real photos rss parsing wikimedia origin and infinite pagination work cleanly`() {
+        val context = composeRule.activity
+        val repo = com.example.data.network.NewsRepository(context)
+
+        // 1. Verify all requested news categories exist
+        val topics = com.example.data.model.NewsTopic.entries.toSet()
+        listOf(
+            com.example.data.model.NewsTopic.TOP,
+            com.example.data.model.NewsTopic.TECH,
+            com.example.data.model.NewsTopic.WORLD,
+            com.example.data.model.NewsTopic.SCIENCE,
+            com.example.data.model.NewsTopic.GAMING,
+            com.example.data.model.NewsTopic.AUTO,
+            com.example.data.model.NewsTopic.SPORTS,
+            com.example.data.model.NewsTopic.CINEMA,
+            com.example.data.model.NewsTopic.ECONOMY,
+            com.example.data.model.NewsTopic.LOCAL,
+            com.example.data.model.NewsTopic.WEATHER
+        ).forEach { assertTrue("Missing topic $it", it in topics) }
+
+        // 2. Every curated fallback article (including Meteo EU and Climate Watch) has a real HTTPS photo URL
+        val fallbacks = repo.curatedFallbackArticles()
+        assertTrue("Expected >= 30 fallback articles, got ${fallbacks.size}", fallbacks.size >= 30)
+        fallbacks.forEach { article ->
+            assertTrue("Missing real photo URL for ${article.sourceName}: ${article.title}", article.imageUrl.startsWith("https://"))
+        }
+        assertTrue(fallbacks.any { it.sourceName == "Meteo EU" && it.imageUrl.startsWith("https://") })
+        assertTrue(fallbacks.any { it.sourceName == "Climate Watch" && it.imageUrl.startsWith("https://") })
+
+        // 3. RSS XML parser extracts enclosure, media:content, media:thumbnail, and description <img>
+        val sampleRss = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+              <channel>
+                <item>
+                  <title>Enclosure Photo Story</title>
+                  <link>https://example.com/1</link>
+                  <pubDate>Tue, 22 Dec 2026 12:00:00 +0000</pubDate>
+                  <enclosure url="http://cdn.example.com/photo1.jpg" type="image/jpeg" />
+                  <description>Summary one</description>
+                </item>
+                <item>
+                  <title>Media Content Story</title>
+                  <link>https://example.com/2</link>
+                  <media:content url="https://cdn.example.com/photo2.jpg?a=1&amp;b=2" />
+                  <description>Summary two</description>
+                </item>
+                <item>
+                  <title>Media Thumbnail Story</title>
+                  <link>https://example.com/3</link>
+                  <media:thumbnail url="https://cdn.example.com/photo3.webp" />
+                  <description>Summary three</description>
+                </item>
+                <item>
+                  <title>Img Description Story</title>
+                  <link>https://example.com/4</link>
+                  <description>&lt;p&gt;&lt;img src="https://cdn.example.com/1x1_pixel.gif" /&gt;&lt;/p&gt;</description>
+                </item>
+                <item>
+                  <title>Img Valid Description Story</title>
+                  <link>https://example.com/5</link>
+                  <description>&lt;p&gt;&lt;img src="http://cdn.example.com/hero5.jpg" /&gt; Hello world&lt;/p&gt;</description>
+                </item>
+              </channel>
+            </rss>
+        """.trimIndent()
+        val parsed = repo.parseRssXml(sampleRss, com.example.data.model.NewsTopic.TECH, "TestFeed", com.example.data.model.NewsWorldRegion.EUROPE, 10)
+        assertEquals(5, parsed.size)
+        assertEquals("https://cdn.example.com/photo1.jpg", parsed[0].imageUrl)
+        assertEquals("https://cdn.example.com/photo2.jpg?a=1&b=2", parsed[1].imageUrl)
+        assertEquals("https://cdn.example.com/photo3.webp", parsed[2].imageUrl)
+        assertEquals("", parsed[3].imageUrl) // tracking pixel rejected so Wikimedia fallback kicks in
+        assertEquals("https://cdn.example.com/hero5.jpg", parsed[4].imageUrl)
+        assertTrue(parsed[0].publishedAtMillis > 0L)
+
+        // 4. Wikimedia Commons photo API URL includes origin=* and parser returns valid thumbnail
+        val wikiUrl = com.example.data.network.NewsRepository.buildWikimediaPhotoSearchUrl("Central Europe weather")
+        assertTrue(wikiUrl.contains("commons.wikimedia.org/w/api.php"))
+        assertTrue(wikiUrl.contains("origin=*"))
+        val sampleWikiJson = """
+            {"query":{"pages":{"42":{"imageinfo":[{"mime":"image/jpeg","width":1200,"height":800,"thumburl":"https://upload.wikimedia.org/test_thumb.jpg"}]}}}}
+        """.trimIndent()
+        assertEquals("https://upload.wikimedia.org/test_thumb.jpg", com.example.data.network.NewsRepository.parseWikimediaFirstPhotoUrl(sampleWikiJson))
+
+        // 5. Verify long-press delay constant is exactly 450ms
+        assertEquals(450L, com.example.ui.components.IMAGE_LONG_PRESS_DELAY_MS)
+
+        // 6. Verify refresh & load-more buttons render cleanly in the Start Page feed
+        completeOnboardingIfVisible()
+        composeRule.onNodeWithTag("start_lazy_column").performScrollToNode(hasTestTag("discover_refresh_button"))
+        composeRule.onNodeWithTag("discover_refresh_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("discover_load_more_button").assertExists()
+        scrollClearOfFabAndClick("discover_load_more_button")
         composeRule.waitForIdle()
-        assertTrue(com.example.data.local.SettingsRepository(composeRule.activity).readOpenSearchEngineOnLaunchSync())
-        // Restore default off state for clean test isolation
-        com.example.data.local.SettingsRepository(composeRule.activity).saveOpenSearchEngineOnLaunchSync(false)
     }
 }

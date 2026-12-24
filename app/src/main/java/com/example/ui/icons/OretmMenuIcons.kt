@@ -1,6 +1,8 @@
 package com.example.ui.icons
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -31,221 +33,184 @@ object OretmMenuIcons {
 
     @Composable
     fun Star(modifier: Modifier = Modifier, size: Dp = 20.dp, filled: Boolean = false, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val cx = w / 2f
-            val cy = h / 2f
-            val outerR = w * 0.40f
-            val innerR = w * 0.17f
-            val path = Path()
-            for (i in 0 until 10) {
-                val r = if (i % 2 == 0) outerR else innerR
-                val angle = Math.toRadians((-90 + i * 36).toDouble())
-                val x = cx + (r * cos(angle)).toFloat()
-                val y = cy + (r * sin(angle)).toFloat()
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val star = path {
+                val outerR = 9.4f
+                val innerR = 4.2f
+                for (i in 0 until 10) {
+                    val r = if (i % 2 == 0) outerR else innerR
+                    val angle = Math.toRadians((-90 + i * 36).toDouble())
+                    val px = 12f + (r * cos(angle)).toFloat()
+                    val py = 12f + (r * sin(angle)).toFloat()
+                    if (i == 0) m(px, py) else l(px, py)
+                }
+                close()
             }
-            path.close()
             if (filled) {
-                drawPath(path, Brush.verticalGradient(listOf(tint, tint.copy(alpha = 0.78f))))
+                drawFilledPath(star, Brush.verticalGradient(listOf(tint, tint.copy(alpha = 0.78f))))
             } else {
-                drawPath(path, tint.copy(alpha = 0.24f))
+                drawFilledPath(star, softFill(tint, topAlpha = 0.22f, bottomAlpha = 0.06f))
             }
-            drawPath(path, tint, style = strokeStyle())
-            drawCircle(Color.White.copy(alpha = 0.55f), radius = w * 0.05f, center = Offset(cx - w * 0.06f, cy - h * 0.12f))
+            drawRawPath(star, tint, strokeWidth = 1.8f)
+            drawGlossDot(10.6f, 8.8f, 0.65f, 0.5f)
         }
     }
 
     @Composable
     fun TabGroup(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawRoundRect(tint.copy(alpha = 0.26f), Offset(w * 0.14f, h * 0.14f), Size(w * 0.46f, h * 0.46f), CornerRadius(3.dp.toPx()))
-            drawRoundRect(tint, Offset(w * 0.14f, h * 0.14f), Size(w * 0.46f, h * 0.46f), CornerRadius(3.dp.toPx()), s)
-            drawRoundRect(tint.copy(alpha = 0.40f), Offset(w * 0.40f, h * 0.40f), Size(w * 0.46f, h * 0.46f), CornerRadius(3.dp.toPx()))
-            drawRoundRect(tint, Offset(w * 0.40f, h * 0.40f), Size(w * 0.46f, h * 0.46f), CornerRadius(3.dp.toPx()), s)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(3.4f, 3.4f, 10.6f, 10.6f, 2.6f, tint, fillAlpha = 0.14f, strokeWidth = 1.8f)
+            drawRoundRect(10.0f, 10.0f, 10.6f, 10.6f, 2.6f, tint, fillAlpha = 0.24f, strokeWidth = 1.8f)
         }
     }
 
     @Composable
     fun RecentTabs(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawRoundRect(tint.copy(alpha = 0.28f), Offset(w * 0.22f, h * 0.22f), Size(w * 0.62f, h * 0.62f), CornerRadius(3.5.dp.toPx()))
-            drawRoundRect(tint, Offset(w * 0.22f, h * 0.22f), Size(w * 0.62f, h * 0.62f), CornerRadius(3.5.dp.toPx()), s)
-            val backTab = Path().apply {
-                moveTo(w * 0.14f, h * 0.66f)
-                lineTo(w * 0.14f, h * 0.14f)
-                lineTo(w * 0.66f, h * 0.14f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(5.4f, 5.4f, 14.8f, 14.8f, 3.0f, tint, fillAlpha = 0.16f, strokeWidth = 1.8f)
+            val back = path {
+                m(3.4f, 15.6f)
+                l(3.4f, 5.6f)
+                q(3.4f, 3.4f, 5.6f, 3.4f)
+                l(15.6f, 3.4f)
             }
-            drawPath(backTab, tint, style = s)
-            drawLine(tint, Offset(w * 0.53f, h * 0.40f), Offset(w * 0.53f, h * 0.66f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.40f, h * 0.53f), Offset(w * 0.66f, h * 0.53f), s.width, StrokeCap.Round)
+            drawRawPath(back, tint, strokeWidth = 1.75f)
+            drawLine(12.8f, 9.6f, 12.8f, 16.0f, tint, width = 1.8f)
+            drawLine(9.6f, 12.8f, 16.0f, 12.8f, tint, width = 1.8f)
         }
     }
 
     @Composable
     fun DesktopSite(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawRoundRect(tint.copy(alpha = 0.24f), Offset(w * 0.12f, h * 0.18f), Size(w * 0.76f, h * 0.50f), CornerRadius(3.dp.toPx()))
-            drawRoundRect(tint, Offset(w * 0.12f, h * 0.18f), Size(w * 0.76f, h * 0.50f), CornerRadius(3.dp.toPx()), s)
-            drawLine(tint, Offset(w * 0.50f, h * 0.68f), Offset(w * 0.50f, h * 0.82f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.32f, h * 0.82f), Offset(w * 0.68f, h * 0.82f), s.width, StrokeCap.Round)
-            drawLine(Color.White.copy(alpha = 0.45f), Offset(w * 0.22f, h * 0.28f), Offset(w * 0.44f, h * 0.28f), 1.dp.toPx(), StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(3.0f, 4.2f, 18.0f, 12.0f, 2.6f, tint, fillAlpha = 0.14f, strokeWidth = 1.8f)
+            drawLine(12.0f, 16.2f, 12.0f, 19.8f, tint, width = 1.8f)
+            drawLine(7.8f, 19.8f, 16.2f, 19.8f, tint, width = 1.8f)
+            drawLine(5.6f, 6.8f, 10.6f, 6.8f, Color.White.copy(alpha = 0.4f), width = 1.0f)
         }
     }
 
     @Composable
     fun TranslateIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            // Top-left language glyph
-            drawLine(tint, Offset(w * 0.14f, h * 0.28f), Offset(w * 0.48f, h * 0.28f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.31f, h * 0.16f), Offset(w * 0.31f, h * 0.28f), s.width, StrokeCap.Round)
-            val curve = Path().apply {
-                moveTo(w * 0.20f, h * 0.28f)
-                cubicTo(w * 0.24f, h * 0.46f, w * 0.34f, h * 0.56f, w * 0.46f, h * 0.60f)
-                moveTo(w * 0.42f, h * 0.28f)
-                cubicTo(w * 0.38f, h * 0.44f, w * 0.28f, h * 0.54f, w * 0.16f, h * 0.60f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawLine(3.4f, 6.8f, 11.4f, 6.8f, tint, width = 1.8f)
+            drawLine(7.4f, 3.8f, 7.4f, 6.8f, tint, width = 1.8f)
+            val curve = path {
+                m(4.8f, 6.8f)
+                c(5.6f, 10.8f, 8.2f, 13.4f, 11.0f, 14.4f)
+                m(10.0f, 6.8f)
+                c(9.0f, 10.6f, 6.6f, 13.0f, 3.8f, 14.4f)
             }
-            drawPath(curve, tint, style = s)
-            // Bottom-right "A"
-            val letterA = Path().apply {
-                moveTo(w * 0.52f, h * 0.84f)
-                lineTo(w * 0.68f, h * 0.44f)
-                lineTo(w * 0.84f, h * 0.84f)
+            drawRawPath(curve, tint, strokeWidth = 1.75f)
+            val letterA = path {
+                m(12.6f, 20.2f)
+                l(16.4f, 10.4f)
+                l(20.2f, 20.2f)
             }
-            drawPath(letterA, tint, style = s)
-            drawLine(tint, Offset(w * 0.58f, h * 0.72f), Offset(w * 0.78f, h * 0.72f), s.width, StrokeCap.Round)
+            drawRawPath(letterA, tint, strokeWidth = 1.8f)
+            drawLine(14.0f, 17.2f, 18.8f, 17.2f, tint, width = 1.7f)
         }
     }
 
     @Composable
     fun ShortcutPin(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawRoundRect(tint, Offset(w * 0.26f, h * 0.12f), Size(w * 0.48f, h * 0.76f), CornerRadius(4.dp.toPx()), s)
-            drawLine(tint, Offset(w * 0.50f, h * 0.34f), Offset(w * 0.50f, h * 0.56f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.39f, h * 0.45f), Offset(w * 0.61f, h * 0.45f), s.width, StrokeCap.Round)
-            drawCircle(tint, radius = 1.4.dp.toPx(), center = Offset(w * 0.50f, h * 0.76f))
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(6.2f, 2.8f, 11.6f, 18.4f, 2.8f, tint, fillAlpha = 0.12f, strokeWidth = 1.8f)
+            drawLine(12.0f, 8.0f, 12.0f, 13.2f, tint, width = 1.8f)
+            drawLine(9.4f, 10.6f, 14.6f, 10.6f, tint, width = 1.8f)
+            drawSolidCircle(12.0f, 18.0f, 1.0f, tint)
         }
     }
 
     @Composable
     fun HelpCircle(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawCircle(tint, radius = w * 0.38f, center = Offset(w * 0.5f, h * 0.5f), style = s)
-            val q = Path().apply {
-                moveTo(w * 0.39f, h * 0.38f)
-                cubicTo(w * 0.39f, h * 0.28f, w * 0.61f, h * 0.28f, w * 0.61f, h * 0.40f)
-                cubicTo(w * 0.61f, h * 0.48f, w * 0.50f, h * 0.50f, w * 0.50f, h * 0.58f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawCircle(12f, 12f, 9.0f, tint, fillAlpha = 0.12f, strokeWidth = 1.8f)
+            val q = path {
+                m(9.4f, 9.2f)
+                c(9.4f, 6.8f, 14.6f, 6.8f, 14.6f, 9.6f)
+                c(14.6f, 11.6f, 12.0f, 12.0f, 12.0f, 13.8f)
             }
-            drawPath(q, tint, style = s)
-            drawCircle(tint, radius = 1.4.dp.toPx(), center = Offset(w * 0.50f, h * 0.70f))
+            drawRawPath(q, tint, strokeWidth = 1.8f)
+            drawSolidCircle(12.0f, 16.9f, 1.15f, tint)
         }
     }
 
     @Composable
     fun InfoCircle(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawCircle(tint, radius = w * 0.38f, center = Offset(w * 0.5f, h * 0.5f), style = s)
-            drawCircle(tint, radius = 1.4.dp.toPx(), center = Offset(w * 0.50f, h * 0.33f))
-            drawLine(tint, Offset(w * 0.50f, h * 0.45f), Offset(w * 0.50f, h * 0.69f), s.width, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawCircle(12f, 12f, 9.0f, tint, fillAlpha = 0.12f, strokeWidth = 1.8f)
+            drawSolidCircle(12.0f, 7.9f, 1.15f, tint)
+            drawLine(12.0f, 11.0f, 12.0f, 16.8f, tint, width = 1.85f)
         }
     }
 
     @Composable
     fun UserProfile(modifier: Modifier = Modifier, size: Dp = 22.dp, tint: Color = MaterialTheme.colorScheme.primary) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawCircle(tint, radius = w * 0.16f, center = Offset(w * 0.50f, h * 0.34f), style = s)
-            val shoulders = Path().apply {
-                moveTo(w * 0.22f, h * 0.80f)
-                cubicTo(w * 0.22f, h * 0.60f, w * 0.78f, h * 0.60f, w * 0.78f, h * 0.80f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawCircle(12.0f, 8.2f, 3.8f, tint, fillAlpha = 0.18f, strokeWidth = 1.8f)
+            val shoulders = path {
+                m(5.0f, 19.4f)
+                c(5.0f, 14.4f, 19.0f, 14.4f, 19.0f, 19.4f)
             }
-            drawPath(shoulders, tint, style = s)
+            drawLayeredPath(shoulders, tint, fillAlpha = 0.14f, strokeWidth = 1.8f)
         }
     }
 
     @Composable
     fun SafetyCheck(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.primary) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            val shield = Path().apply {
-                moveTo(w * 0.50f, h * 0.12f)
-                lineTo(w * 0.82f, h * 0.25f)
-                lineTo(w * 0.82f, h * 0.50f)
-                cubicTo(w * 0.82f, h * 0.70f, w * 0.66f, h * 0.82f, w * 0.50f, h * 0.89f)
-                cubicTo(w * 0.34f, h * 0.82f, w * 0.18f, h * 0.70f, w * 0.18f, h * 0.50f)
-                lineTo(w * 0.18f, h * 0.25f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val shield = path {
+                m(12f, 2.8f)
+                l(19.6f, 6.0f)
+                l(19.6f, 11.8f)
+                c(19.6f, 16.6f, 15.8f, 19.8f, 12f, 21.4f)
+                c(8.2f, 19.8f, 4.4f, 16.6f, 4.4f, 11.8f)
+                l(4.4f, 6.0f)
                 close()
             }
-            drawPath(shield, tint, style = s)
-            drawLine(tint, Offset(w * 0.34f, h * 0.52f), Offset(w * 0.44f, h * 0.52f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.44f, h * 0.52f), Offset(w * 0.49f, h * 0.40f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.49f, h * 0.40f), Offset(w * 0.54f, h * 0.62f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.54f, h * 0.62f), Offset(w * 0.60f, h * 0.52f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.60f, h * 0.52f), Offset(w * 0.68f, h * 0.52f), s.width, StrokeCap.Round)
+            drawLayeredPath(shield, tint, fillAlpha = 0.16f, strokeWidth = 1.8f)
+            val pulse = path {
+                m(7.8f, 12.4f)
+                l(10.0f, 12.4f)
+                l(11.3f, 9.4f)
+                l(12.7f, 15.0f)
+                l(14.1f, 12.4f)
+                l(16.2f, 12.4f)
+            }
+            drawRawPath(pulse, tint, strokeWidth = 1.75f)
         }
     }
 
     @Composable
     fun KeyPassword(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawCircle(tint, radius = w * 0.17f, center = Offset(w * 0.33f, h * 0.50f), style = s)
-            drawLine(tint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.86f, h * 0.50f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.72f, h * 0.50f), Offset(w * 0.72f, h * 0.66f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.84f, h * 0.50f), Offset(w * 0.84f, h * 0.64f), s.width, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawCircle(8.0f, 12.0f, 4.0f, tint, fillAlpha = 0.18f, strokeWidth = 1.8f)
+            drawLine(12.0f, 12.0f, 20.8f, 12.0f, tint, width = 1.8f)
+            drawLine(17.2f, 12.0f, 17.2f, 15.8f, tint, width = 1.8f)
+            drawLine(20.0f, 12.0f, 20.0f, 15.2f, tint, width = 1.8f)
         }
     }
 
     @Composable
     fun Bell(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            val bell = Path().apply {
-                moveTo(w * 0.24f, h * 0.68f)
-                lineTo(w * 0.28f, h * 0.42f)
-                cubicTo(w * 0.28f, h * 0.24f, w * 0.72f, h * 0.24f, w * 0.72f, h * 0.42f)
-                lineTo(w * 0.76f, h * 0.68f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val bell = path {
+                m(5.8f, 16.4f)
+                l(6.8f, 10.2f)
+                c(6.8f, 5.4f, 17.2f, 5.4f, 17.2f, 10.2f)
+                l(18.2f, 16.4f)
                 close()
             }
-            drawPath(bell, tint, style = s)
-            drawLine(tint, Offset(w * 0.18f, h * 0.68f), Offset(w * 0.82f, h * 0.68f), s.width, StrokeCap.Round)
-            drawArc(tint, 0f, 180f, false, Offset(w * 0.42f, h * 0.70f), Size(w * 0.16f, h * 0.14f), style = s)
+            drawLayeredPath(bell, tint, fillAlpha = 0.15f, strokeWidth = 1.8f)
+            drawLine(4.2f, 16.4f, 19.8f, 16.4f, tint, width = 1.8f)
+            drawArc(10.0f, 16.8f, 4.0f, 3.2f, 0f, 180f, tint, strokeWidth = 1.8f)
         }
     }
 
     @Composable
     fun SiteSettings(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -258,7 +223,7 @@ object OretmMenuIcons {
 
     @Composable
     fun DefaultBrowser(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -276,7 +241,7 @@ object OretmMenuIcons {
 
     @Composable
     fun FingerprintLock(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -289,7 +254,7 @@ object OretmMenuIcons {
 
     @Composable
     fun EyeOff(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -306,7 +271,7 @@ object OretmMenuIcons {
 
     @Composable
     fun CookieIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -319,7 +284,7 @@ object OretmMenuIcons {
 
     @Composable
     fun JavaScriptIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -341,7 +306,7 @@ object OretmMenuIcons {
 
     @Composable
     fun AccessibilityIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -355,7 +320,7 @@ object OretmMenuIcons {
 
     @Composable
     fun CheckCircle(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color(0xFF10B981)) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -371,7 +336,7 @@ object OretmMenuIcons {
 
     @Composable
     fun WarningTriangle(modifier: Modifier = Modifier, size: Dp = 18.dp, tint: Color = Color(0xFFF59E0B)) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -389,7 +354,7 @@ object OretmMenuIcons {
 
     @Composable
     fun LocationPin(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -407,7 +372,7 @@ object OretmMenuIcons {
 
     @Composable
     fun CameraIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -422,7 +387,7 @@ object OretmMenuIcons {
     /** Google Lens style volumetric multi-color rounded viewfinder frame with glossy center lens */
     @Composable
     fun LensCamera(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.primary) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val sw = (STROKE_DP + 0.35f).dp.toPx()
@@ -477,7 +442,7 @@ object OretmMenuIcons {
 
     @Composable
     fun Pin(modifier: Modifier = Modifier, size: Dp = 18.dp, filled: Boolean = false, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -498,7 +463,7 @@ object OretmMenuIcons {
 
     @Composable
     fun TabGroupsGrid(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -512,7 +477,7 @@ object OretmMenuIcons {
 
     @Composable
     fun CheckSquare(modifier: Modifier = Modifier, size: Dp = 20.dp, checked: Boolean = false, tint: Color = MaterialTheme.colorScheme.primary) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -536,7 +501,7 @@ object OretmMenuIcons {
 
     @Composable
     fun Snowflake(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color(0xFF7DD3FC)) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val cx = w * 0.5f
@@ -564,7 +529,7 @@ object OretmMenuIcons {
 
     @Composable
     fun RegionGlobe(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -581,7 +546,7 @@ object OretmMenuIcons {
 
     @Composable
     fun BatterySaver(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -594,7 +559,7 @@ object OretmMenuIcons {
 
     @Composable
     fun CacheClean(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -606,7 +571,7 @@ object OretmMenuIcons {
 
     @Composable
     fun CurrencyIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -618,7 +583,7 @@ object OretmMenuIcons {
 
     @Composable
     fun ClockCalendarIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -630,7 +595,7 @@ object OretmMenuIcons {
 
     @Composable
     fun NotesIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -643,7 +608,7 @@ object OretmMenuIcons {
 
     @Composable
     fun SparkleAi(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -661,7 +626,7 @@ object OretmMenuIcons {
 
     @Composable
     fun ArrowUp(modifier: Modifier = Modifier, size: Dp = 18.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -676,7 +641,7 @@ object OretmMenuIcons {
 
     @Composable
     fun ArrowDown(modifier: Modifier = Modifier, size: Dp = 18.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -691,7 +656,7 @@ object OretmMenuIcons {
 
     @Composable
     fun CrownAccessory(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color(0xFFFBBF24)) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val path = Path().apply {
@@ -712,7 +677,7 @@ object OretmMenuIcons {
 
     @Composable
     fun BadgeVerified(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color(0xFF38BDF8)) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val cx = w * 0.5f
@@ -739,7 +704,7 @@ object OretmMenuIcons {
 
     @Composable
     fun GalleryIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -758,7 +723,7 @@ object OretmMenuIcons {
 
     @Composable
     fun QrScanIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -777,7 +742,7 @@ object OretmMenuIcons {
 
     @Composable
     fun FolderFilesIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -796,7 +761,7 @@ object OretmMenuIcons {
 
     @Composable
     fun MusicNote(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -810,7 +775,7 @@ object OretmMenuIcons {
 
     @Composable
     fun PlayIcon(modifier: Modifier = Modifier, size: Dp = 18.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val path = Path().apply {
@@ -825,7 +790,7 @@ object OretmMenuIcons {
 
     @Composable
     fun PauseIcon(modifier: Modifier = Modifier, size: Dp = 18.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             drawRoundRect(tint, Offset(w * 0.24f, h * 0.22f), Size(w * 0.18f, h * 0.56f), CornerRadius(2.dp.toPx()))
@@ -835,7 +800,7 @@ object OretmMenuIcons {
 
     @Composable
     fun SkipNextIcon(modifier: Modifier = Modifier, size: Dp = 18.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val path = Path().apply {
@@ -851,7 +816,7 @@ object OretmMenuIcons {
 
     @Composable
     fun CpuMemory(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -868,126 +833,110 @@ object OretmMenuIcons {
 
     @Composable
     fun NewspaperIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.primary) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawRoundRect(tint, Offset(w * 0.14f, h * 0.20f), Size(w * 0.72f, h * 0.60f), CornerRadius(3.dp.toPx()), s)
-            drawRoundRect(tint, Offset(w * 0.24f, h * 0.32f), Size(w * 0.22f, h * 0.20f), CornerRadius(1.5.dp.toPx()), s)
-            drawLine(tint, Offset(w * 0.54f, h * 0.34f), Offset(w * 0.76f, h * 0.34f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.54f, h * 0.48f), Offset(w * 0.76f, h * 0.48f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.24f, h * 0.66f), Offset(w * 0.76f, h * 0.66f), s.width, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(3.2f, 4.8f, 17.6f, 14.4f, 2.6f, tint, fillAlpha = 0.13f, strokeWidth = 1.8f)
+            drawRoundRect(5.8f, 7.6f, 5.2f, 4.8f, 1.1f, tint, fillAlpha = 0.26f, strokeWidth = 1.6f)
+            drawLine(13.0f, 8.2f, 18.2f, 8.2f, tint, width = 1.7f)
+            drawLine(13.0f, 11.4f, 18.2f, 11.4f, tint, width = 1.7f)
+            drawLine(5.8f, 15.6f, 18.2f, 15.6f, tint.copy(alpha = 0.82f), width = 1.7f)
         }
     }
 
     @Composable
     fun RadioIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawRoundRect(tint.copy(alpha = 0.24f), Offset(w * 0.14f, h * 0.34f), Size(w * 0.72f, h * 0.48f), CornerRadius(3.5.dp.toPx()))
-            drawRoundRect(tint, Offset(w * 0.14f, h * 0.34f), Size(w * 0.72f, h * 0.48f), CornerRadius(3.5.dp.toPx()), s)
-            drawLine(tint, Offset(w * 0.24f, h * 0.34f), Offset(w * 0.72f, h * 0.14f), s.width, StrokeCap.Round)
-            drawCircle(tint.copy(alpha = 0.32f), radius = w * 0.11f, center = Offset(w * 0.34f, h * 0.58f))
-            drawCircle(tint, radius = w * 0.11f, center = Offset(w * 0.34f, h * 0.58f), style = s)
-            drawCircle(tint, radius = w * 0.035f, center = Offset(w * 0.34f, h * 0.58f))
-            drawLine(tint, Offset(w * 0.54f, h * 0.50f), Offset(w * 0.74f, h * 0.50f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.54f, h * 0.64f), Offset(w * 0.74f, h * 0.64f), s.width, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(3.4f, 8.2f, 17.2f, 11.6f, 2.8f, tint, fillAlpha = 0.18f, strokeWidth = 1.8f)
+            drawLine(5.8f, 8.2f, 17.2f, 3.4f, tint, width = 1.8f)
+            drawCircle(8.4f, 14.0f, 2.7f, tint, fillAlpha = 0.24f, strokeWidth = 1.7f)
+            drawSolidCircle(8.4f, 14.0f, 0.8f, tint)
+            drawLine(13.2f, 12.2f, 17.8f, 12.2f, tint, width = 1.7f)
+            drawLine(13.2f, 15.4f, 17.8f, 15.4f, tint, width = 1.7f)
         }
     }
 
     @Composable
     fun TvIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawRoundRect(tint.copy(alpha = 0.24f), Offset(w * 0.12f, h * 0.24f), Size(w * 0.76f, h * 0.52f), CornerRadius(3.5.dp.toPx()))
-            drawRoundRect(tint, Offset(w * 0.12f, h * 0.24f), Size(w * 0.76f, h * 0.52f), CornerRadius(3.5.dp.toPx()), s)
-            drawLine(tint, Offset(w * 0.32f, h * 0.84f), Offset(w * 0.68f, h * 0.84f), s.width, StrokeCap.Round)
-            val play = Path().apply {
-                moveTo(w * 0.42f, h * 0.38f)
-                lineTo(w * 0.64f, h * 0.50f)
-                lineTo(w * 0.42f, h * 0.62f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(2.8f, 5.4f, 18.4f, 12.8f, 2.8f, tint, fillAlpha = 0.18f, strokeWidth = 1.8f)
+            drawLine(7.8f, 20.4f, 16.2f, 20.4f, tint, width = 1.8f)
+            val play = path {
+                m(10.2f, 9.0f)
+                l(15.4f, 11.8f)
+                l(10.2f, 14.6f)
                 close()
             }
-            drawPath(play, tint)
+            drawFilledPath(play, tint)
         }
     }
 
     @Composable
     fun ExchangeIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawRoundRect(tint.copy(alpha = 0.18f), Offset(w * 0.12f, h * 0.16f), Size(w * 0.76f, h * 0.68f), CornerRadius(4.dp.toPx()))
-            drawLine(tint, Offset(w * 0.20f, h * 0.36f), Offset(w * 0.80f, h * 0.36f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.63f, h * 0.22f), Offset(w * 0.80f, h * 0.36f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.80f, h * 0.64f), Offset(w * 0.20f, h * 0.64f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.37f, h * 0.78f), Offset(w * 0.20f, h * 0.64f), s.width, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(2.8f, 3.8f, 18.4f, 16.4f, 3.0f, tint, fillAlpha = 0.12f, strokeWidth = 0f)
+            drawLine(5.0f, 8.6f, 19.0f, 8.6f, tint, width = 1.8f)
+            drawLine(15.2f, 5.2f, 19.0f, 8.6f, tint, width = 1.8f)
+            drawLine(19.0f, 15.4f, 5.0f, 15.4f, tint, width = 1.8f)
+            drawLine(8.8f, 18.8f, 5.0f, 15.4f, tint, width = 1.8f)
         }
     }
 
     @Composable
     fun AssistantIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color.White) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            val bubble = Path().apply {
-                moveTo(w * 0.18f, h * 0.26f)
-                lineTo(w * 0.82f, h * 0.26f)
-                quadraticTo(w * 0.88f, h * 0.26f, w * 0.88f, h * 0.34f)
-                lineTo(w * 0.88f, h * 0.64f)
-                quadraticTo(w * 0.88f, h * 0.72f, w * 0.80f, h * 0.72f)
-                lineTo(w * 0.42f, h * 0.72f)
-                lineTo(w * 0.22f, h * 0.86f)
-                lineTo(w * 0.22f, h * 0.72f)
-                quadraticTo(w * 0.12f, h * 0.72f, w * 0.12f, h * 0.64f)
-                lineTo(w * 0.12f, h * 0.34f)
-                quadraticTo(w * 0.12f, h * 0.26f, w * 0.18f, h * 0.26f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val bubble = path {
+                m(4.4f, 6.2f)
+                l(19.6f, 6.2f)
+                q(21.2f, 6.2f, 21.2f, 8.0f)
+                l(21.2f, 15.2f)
+                q(21.2f, 17.0f, 19.4f, 17.0f)
+                l(10.2f, 17.0f)
+                l(5.4f, 20.6f)
+                l(5.4f, 17.0f)
+                q(2.8f, 17.0f, 2.8f, 15.2f)
+                l(2.8f, 8.0f)
+                q(2.8f, 6.2f, 4.4f, 6.2f)
                 close()
             }
-            drawPath(bubble, tint.copy(alpha = 0.24f))
-            drawPath(bubble, tint, style = s)
-            drawCircle(tint, radius = 1.7.dp.toPx(), center = Offset(w * 0.36f, h * 0.49f))
-            drawCircle(tint, radius = 1.7.dp.toPx(), center = Offset(w * 0.50f, h * 0.49f))
-            drawCircle(tint, radius = 1.7.dp.toPx(), center = Offset(w * 0.64f, h * 0.49f))
+            drawLayeredPath(bubble, tint, fillAlpha = 0.18f, strokeWidth = 1.8f)
+            drawSolidCircle(8.6f, 11.6f, 1.15f, tint)
+            drawSolidCircle(12.0f, 11.6f, 1.15f, tint)
+            drawSolidCircle(15.4f, 11.6f, 1.15f, tint)
         }
     }
 
     @Composable
     fun DragHandleIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val sw = STROKE_DP.dp.toPx()
-            drawLine(tint, Offset(w * 0.18f, h * 0.32f), Offset(w * 0.82f, h * 0.32f), sw, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.18f, h * 0.50f), Offset(w * 0.82f, h * 0.50f), sw, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.18f, h * 0.68f), Offset(w * 0.82f, h * 0.68f), sw, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawLine(4.4f, 7.6f, 19.6f, 7.6f, tint, width = 1.8f)
+            drawLine(4.4f, 12.0f, 19.6f, 12.0f, tint, width = 1.8f)
+            drawLine(4.4f, 16.4f, 19.6f, 16.4f, tint, width = 1.8f)
         }
     }
 
     @Composable
     fun GearIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val cx = w * 0.5f
-            val cy = h * 0.5f
-            val s = strokeStyle()
-            drawCircle(tint, radius = w * 0.16f, center = Offset(cx, cy), style = s)
-            drawCircle(tint, radius = w * 0.30f, center = Offset(cx, cy), style = s)
-            for (i in 0 until 8) {
-                val a = Math.toRadians((i * 45).toDouble())
-                val x1 = cx + (w * 0.30f * cos(a)).toFloat()
-                val y1 = cy + (h * 0.30f * sin(a)).toFloat()
-                val x2 = cx + (w * 0.42f * cos(a)).toFloat()
-                val y2 = cy + (h * 0.42f * sin(a)).toFloat()
-                drawLine(tint, Offset(x1, y1), Offset(x2, y2), s.width, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val gear = path {
+                val outerR = 9.2f
+                val innerR = 6.9f
+                for (i in 0 until 8) {
+                    val base = i * 45.0 - 90.0
+                    listOf(
+                        base - 14.0 to innerR,
+                        base - 9.0 to outerR,
+                        base + 9.0 to outerR,
+                        base + 14.0 to innerR
+                    ).forEachIndexed { idx, (deg, r) ->
+                        val rad = Math.toRadians(deg)
+                        val px = 12f + (r * cos(rad)).toFloat()
+                        val py = 12f + (r * sin(rad)).toFloat()
+                        if (i == 0 && idx == 0) m(px, py) else l(px, py)
+                    }
+                }
+                close()
             }
+            drawLayeredPath(gear, tint, fillAlpha = 0.16f, strokeWidth = 1.75f)
+            drawCircle(12f, 12f, 3.0f, tint, fillAlpha = 0.08f, strokeWidth = 1.8f)
         }
     }
 
@@ -1019,25 +968,19 @@ object OretmMenuIcons {
 
     @Composable
     fun WeatherSun(modifier: Modifier = Modifier, size: Dp = 18.dp, tint: Color = Color(0xFFFBBF24)) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val cx = w / 2f
-            val cy = h / 2f
-            val s = strokeStyle()
-            // Subtle inner glow ring + outer contour for double-contour look
-            drawCircle(tint.copy(alpha = 0.22f), radius = w * 0.22f, center = Offset(cx, cy))
-            drawCircle(tint, radius = w * 0.20f, center = Offset(cx, cy), style = s)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawCircle(12f, 12f, 4.8f, tint, fillAlpha = 0.26f, strokeWidth = 1.8f)
             for (angle in 0 until 360 step 45) {
                 val rad = Math.toRadians(angle.toDouble())
-                val startR = w * 0.31f
-                val endR = if (angle % 90 == 0) w * 0.44f else w * 0.39f
+                val sr = 7.6f
+                val er = if (angle % 90 == 0) 10.4f else 9.4f
                 drawLine(
-                    color = tint,
-                    start = Offset(cx + (startR * cos(rad)).toFloat(), cy + (startR * sin(rad)).toFloat()),
-                    end = Offset(cx + (endR * cos(rad)).toFloat(), cy + (endR * sin(rad)).toFloat()),
-                    strokeWidth = s.width * 0.85f,
-                    cap = StrokeCap.Round
+                    12f + (sr * cos(rad)).toFloat(),
+                    12f + (sr * sin(rad)).toFloat(),
+                    12f + (er * cos(rad)).toFloat(),
+                    12f + (er * sin(rad)).toFloat(),
+                    tint,
+                    width = 1.7f
                 )
             }
         }
@@ -1045,162 +988,130 @@ object OretmMenuIcons {
 
     @Composable
     fun VpnShieldKey(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color(0xFF6366F1)) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            val outer = Path().apply {
-                moveTo(w * 0.50f, h * 0.10f)
-                lineTo(w * 0.84f, h * 0.24f)
-                lineTo(w * 0.84f, h * 0.50f)
-                cubicTo(w * 0.84f, h * 0.73f, w * 0.67f, h * 0.85f, w * 0.50f, h * 0.92f)
-                cubicTo(w * 0.33f, h * 0.85f, w * 0.16f, h * 0.73f, w * 0.16f, h * 0.50f)
-                lineTo(w * 0.16f, h * 0.24f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val outer = path {
+                m(12f, 2.4f)
+                l(20.0f, 5.6f)
+                l(20.0f, 11.8f)
+                c(20.0f, 16.8f, 16.0f, 20.0f, 12f, 21.6f)
+                c(8.0f, 20.0f, 4.0f, 16.8f, 4.0f, 11.8f)
+                l(4.0f, 5.6f)
                 close()
             }
-            drawPath(outer, tint.copy(alpha = 0.14f))
-            drawPath(outer, tint, style = s)
-            drawCircle(tint, radius = w * 0.09f, center = Offset(w * 0.50f, h * 0.44f), style = Stroke(width = s.width * 0.85f))
-            drawLine(tint, Offset(w * 0.50f, h * 0.53f), Offset(w * 0.50f, h * 0.72f), s.width * 0.85f, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.50f, h * 0.65f), Offset(w * 0.59f, h * 0.65f), s.width * 0.85f, StrokeCap.Round)
+            drawLayeredPath(outer, tint, fillAlpha = 0.16f, strokeWidth = 1.8f)
+            drawCircle(12.0f, 10.4f, 2.2f, tint, fillAlpha = 0.16f, strokeWidth = 1.7f)
+            drawLine(12.0f, 12.6f, 12.0f, 17.2f, tint, width = 1.75f)
+            drawLine(12.0f, 15.6f, 14.3f, 15.6f, tint, width = 1.75f)
         }
     }
 
     @Composable
     fun VirusScanIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color(0xFF22C55E)) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val cx = w / 2f
-            val cy = h / 2f
-            val s = strokeStyle()
-            drawCircle(tint.copy(alpha = 0.14f), radius = w * 0.34f, center = Offset(cx, cy))
-            drawCircle(tint.copy(alpha = 0.45f), radius = w * 0.22f, center = Offset(cx, cy), style = Stroke(width = s.width * 0.65f))
-            drawCircle(tint, radius = w * 0.36f, center = Offset(cx, cy), style = s)
-            drawLine(tint, Offset(cx, cy), Offset(cx + w * 0.25f, cy - h * 0.25f), s.width * 0.85f, StrokeCap.Round)
-            drawCircle(tint, radius = w * 0.055f, center = Offset(cx, cy))
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawCircle(12f, 12f, 8.6f, tint, fillAlpha = 0.14f, strokeWidth = 1.8f)
+            drawCircle(12f, 12f, 5.2f, tint.copy(alpha = 0.45f), fillAlpha = 0f, strokeWidth = 1.15f)
+            drawLine(12f, 12f, 17.8f, 6.2f, tint, width = 1.75f)
+            drawSolidCircle(12f, 12f, 1.3f, tint)
         }
     }
 
     @Composable
     fun LibraryBooks(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color(0xFF0EA5E9)) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawRoundRect(tint.copy(alpha = 0.14f), Offset(w * 0.14f, h * 0.18f), Size(w * 0.18f, h * 0.64f), CornerRadius(3.dp.toPx()))
-            drawRoundRect(tint, Offset(w * 0.14f, h * 0.18f), Size(w * 0.18f, h * 0.64f), CornerRadius(3.dp.toPx()), style = s)
-            drawRoundRect(tint, Offset(w * 0.40f, h * 0.24f), Size(w * 0.18f, h * 0.58f), CornerRadius(3.dp.toPx()), style = s)
-            val tilted = Path().apply {
-                moveTo(w * 0.66f, h * 0.22f)
-                lineTo(w * 0.82f, h * 0.18f)
-                lineTo(w * 0.90f, h * 0.78f)
-                lineTo(w * 0.74f, h * 0.82f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(3.4f, 4.4f, 4.2f, 15.2f, 1.2f, tint, fillAlpha = 0.18f, strokeWidth = 1.75f)
+            drawRoundRect(9.4f, 5.8f, 4.2f, 13.8f, 1.2f, tint, fillAlpha = 0.10f, strokeWidth = 1.75f)
+            val tilted = path {
+                m(15.4f, 5.4f)
+                l(19.2f, 4.4f)
+                l(21.2f, 18.6f)
+                l(17.4f, 19.6f)
                 close()
             }
-            drawPath(tilted, tint, style = s)
+            drawLayeredPath(tilted, tint, fillAlpha = 0.16f, strokeWidth = 1.75f)
         }
     }
 
     @Composable
     fun ExplorerFolder(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color(0xFFF59E0B)) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            val folder = Path().apply {
-                moveTo(w * 0.12f, h * 0.28f)
-                quadraticTo(w * 0.12f, h * 0.20f, w * 0.20f, h * 0.20f)
-                lineTo(w * 0.40f, h * 0.20f)
-                lineTo(w * 0.48f, h * 0.30f)
-                lineTo(w * 0.80f, h * 0.30f)
-                quadraticTo(w * 0.88f, h * 0.30f, w * 0.88f, h * 0.38f)
-                lineTo(w * 0.88f, h * 0.74f)
-                quadraticTo(w * 0.88f, h * 0.82f, w * 0.80f, h * 0.82f)
-                lineTo(w * 0.20f, h * 0.82f)
-                quadraticTo(w * 0.12f, h * 0.82f, w * 0.12f, h * 0.74f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val folder = path {
+                m(3.0f, 6.8f)
+                q(3.0f, 4.8f, 5.0f, 4.8f)
+                l(9.6f, 4.8f)
+                l(11.6f, 7.2f)
+                l(19.0f, 7.2f)
+                q(21.0f, 7.2f, 21.0f, 9.2f)
+                l(21.0f, 17.6f)
+                q(21.0f, 19.6f, 19.0f, 19.6f)
+                l(5.0f, 19.6f)
+                q(3.0f, 19.6f, 3.0f, 17.6f)
                 close()
             }
-            drawPath(folder, tint.copy(alpha = 0.15f))
-            drawPath(folder, tint, style = s)
-            drawLine(tint.copy(alpha = 0.65f), Offset(w * 0.22f, h * 0.46f), Offset(w * 0.78f, h * 0.46f), s.width * 0.7f, StrokeCap.Round)
+            drawLayeredPath(folder, tint, fillAlpha = 0.18f, strokeWidth = 1.8f)
+            drawLine(5.4f, 11.2f, 18.6f, 11.2f, tint.copy(alpha = 0.6f), width = 1.35f)
         }
     }
 
     @Composable
     fun TaskCheck(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color(0xFFF59E0B)) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawRoundRect(tint.copy(alpha = 0.14f), Offset(w * 0.14f, h * 0.14f), Size(w * 0.72f, h * 0.72f), CornerRadius(5.dp.toPx()))
-            drawRoundRect(tint, Offset(w * 0.14f, h * 0.14f), Size(w * 0.72f, h * 0.72f), CornerRadius(5.dp.toPx()), style = s)
-            val check = Path().apply {
-                moveTo(w * 0.31f, h * 0.51f)
-                lineTo(w * 0.44f, h * 0.64f)
-                lineTo(w * 0.69f, h * 0.37f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(3.4f, 3.4f, 17.2f, 17.2f, 4.2f, tint, fillAlpha = 0.15f, strokeWidth = 1.8f)
+            val check = path {
+                m(7.6f, 12.2f)
+                l(10.6f, 15.2f)
+                l(16.6f, 8.8f)
             }
-            drawPath(check, tint, style = s)
+            drawRawPath(check, tint, strokeWidth = 1.9f)
         }
     }
 
     @Composable
     fun CalculatorIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color(0xFF8B5CF6)) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawRoundRect(tint.copy(alpha = 0.12f), Offset(w * 0.18f, h * 0.12f), Size(w * 0.64f, h * 0.76f), CornerRadius(4.dp.toPx()))
-            drawRoundRect(tint, Offset(w * 0.18f, h * 0.12f), Size(w * 0.64f, h * 0.76f), CornerRadius(4.dp.toPx()), style = s)
-            drawRoundRect(tint.copy(alpha = 0.45f), Offset(w * 0.28f, h * 0.22f), Size(w * 0.44f, h * 0.16f), CornerRadius(2.dp.toPx()))
-            val r = w * 0.045f
-            listOf(0.34f, 0.50f, 0.66f).forEach { x ->
-                drawCircle(tint, r, Offset(w * x, h * 0.54f))
-                drawCircle(tint, r, Offset(w * x, h * 0.70f))
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(4.4f, 3.0f, 15.2f, 18.0f, 3.0f, tint, fillAlpha = 0.14f, strokeWidth = 1.8f)
+            drawSolidRoundRect(6.8f, 5.4f, 10.4f, 3.8f, 1.2f, tint.copy(alpha = 0.42f))
+            listOf(8.2f, 12.0f, 15.8f).forEach { cx ->
+                drawSolidCircle(cx, 13.0f, 1.05f, tint)
+                drawSolidCircle(cx, 16.8f, 1.05f, tint)
             }
         }
     }
 
     @Composable
     fun TimerIcon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color(0xFFEF4444)) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val cx = w / 2f
-            val cy = h * 0.55f
-            val s = strokeStyle()
-            drawLine(tint, Offset(w * 0.36f, h * 0.12f), Offset(w * 0.64f, h * 0.12f), s.width, StrokeCap.Round)
-            drawLine(tint, Offset(cx, h * 0.12f), Offset(cx, h * 0.22f), s.width, StrokeCap.Round)
-            drawCircle(tint.copy(alpha = 0.14f), radius = w * 0.32f, center = Offset(cx, cy))
-            drawCircle(tint, radius = w * 0.32f, center = Offset(cx, cy), style = s)
-            drawLine(tint, Offset(cx, cy), Offset(cx + w * 0.15f, cy - h * 0.15f), s.width * 0.9f, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawLine(8.8f, 3.0f, 15.2f, 3.0f, tint, width = 1.8f)
+            drawLine(12.0f, 3.0f, 12.0f, 5.6f, tint, width = 1.8f)
+            drawCircle(12.0f, 13.2f, 7.6f, tint, fillAlpha = 0.15f, strokeWidth = 1.8f)
+            drawLine(12.0f, 13.2f, 15.6f, 9.6f, tint, width = 1.8f)
+            drawSolidCircle(12.0f, 13.2f, 0.9f, tint)
         }
     }
 
     @Composable
     fun LockClosed(modifier: Modifier = Modifier, size: Dp = 24.dp, tint: Color = Color(0xFF8B5CF6)) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = strokeStyle()
-            drawRoundRect(tint.copy(alpha = 0.16f), Offset(w * 0.18f, h * 0.44f), Size(w * 0.64f, h * 0.42f), CornerRadius(5.dp.toPx()))
-            drawRoundRect(tint, Offset(w * 0.18f, h * 0.44f), Size(w * 0.64f, h * 0.42f), CornerRadius(5.dp.toPx()), style = s)
-            drawArc(
-                color = tint,
-                startAngle = 180f,
-                sweepAngle = 180f,
-                useCenter = false,
-                topLeft = Offset(w * 0.30f, h * 0.16f),
-                size = Size(w * 0.40f, h * 0.56f),
-                style = s
-            )
-            drawCircle(tint, radius = w * 0.06f, center = Offset(w * 0.50f, h * 0.64f))
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(4.6f, 10.6f, 14.8f, 9.8f, 2.8f, tint, fillAlpha = 0.18f, strokeWidth = 1.8f)
+            drawArc(7.4f, 4.0f, 9.2f, 12.8f, 180f, 180f, tint, strokeWidth = 1.8f)
+            drawSolidCircle(12.0f, 15.2f, 1.35f, tint)
+            drawLine(12.0f, 15.8f, 12.0f, 17.6f, tint, width = 1.5f)
+        }
+    }
+
+    @Composable
+    fun ZoomLoupe(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = Color(0xFF38BDF8)) {
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawCircle(10.6f, 10.6f, 7.0f, tint, fillAlpha = 0.18f, strokeWidth = 1.85f)
+            drawArc(6.6f, 6.6f, 8.0f, 8.0f, 200f, 72f, Color.White.copy(alpha = 0.52f), strokeWidth = 1.2f)
+            drawLine(10.6f, 7.8f, 10.6f, 13.4f, tint, width = 1.7f)
+            drawLine(7.8f, 10.6f, 13.4f, 10.6f, tint, width = 1.7f)
+            drawLine(15.8f, 15.8f, 20.4f, 20.4f, tint, width = 2.1f)
         }
     }
 
     @Composable
     fun SortIcon(modifier: Modifier = Modifier, size: Dp = 18.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle().width
@@ -1217,7 +1128,7 @@ object OretmMenuIcons {
         filled: Boolean = false,
         tint: Color = MaterialTheme.colorScheme.onSurfaceVariant
     ) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -1250,7 +1161,7 @@ object OretmMenuIcons {
         size: Dp = 14.dp,
         tint: Color = Color(0xFFF97316)
     ) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val barW = w * 0.20f
@@ -1267,7 +1178,7 @@ object OretmMenuIcons {
         size: Dp = 22.dp,
         tint: Color = MaterialTheme.colorScheme.onSurface
     ) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -1299,7 +1210,7 @@ object OretmMenuIcons {
         size: Dp = 20.dp,
         tint: Color = Color(0xFF3B82F6)
     ) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -1324,7 +1235,7 @@ object OretmMenuIcons {
         size: Dp = 20.dp,
         tint: Color = Color(0xFF10B981)
     ) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val s = strokeStyle()
@@ -1353,22 +1264,18 @@ object OretmMenuIcons {
         size: Dp = 20.dp,
         tint: Color = MaterialTheme.colorScheme.onSurface
     ) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val sw = 1.6.dp.toPx()
-            val knobR = w * 0.085f
-            drawLine(tint, Offset(w * 0.14f, h * 0.28f), Offset(w * 0.86f, h * 0.28f), sw, StrokeCap.Round)
-            drawCircle(Color(0xFF0E121A), knobR + 1.dp.toPx(), Offset(w * 0.36f, h * 0.28f))
-            drawCircle(tint, knobR, Offset(w * 0.36f, h * 0.28f), style = Stroke(sw))
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawLine(3.4f, 6.8f, 6.8f, 6.8f, tint, width = 1.8f)
+            drawLine(11.4f, 6.8f, 20.6f, 6.8f, tint, width = 1.8f)
+            drawCircle(9.1f, 6.8f, 2.2f, tint, fillAlpha = 0.20f, strokeWidth = 1.8f)
 
-            drawLine(tint, Offset(w * 0.14f, h * 0.54f), Offset(w * 0.86f, h * 0.54f), sw, StrokeCap.Round)
-            drawCircle(Color(0xFF0E121A), knobR + 1.dp.toPx(), Offset(w * 0.66f, h * 0.54f))
-            drawCircle(tint, knobR, Offset(w * 0.66f, h * 0.54f), style = Stroke(sw))
+            drawLine(3.4f, 12.0f, 13.4f, 12.0f, tint, width = 1.8f)
+            drawLine(18.0f, 12.0f, 20.6f, 12.0f, tint, width = 1.8f)
+            drawCircle(15.7f, 12.0f, 2.2f, tint, fillAlpha = 0.20f, strokeWidth = 1.8f)
 
-            drawLine(tint, Offset(w * 0.14f, h * 0.78f), Offset(w * 0.86f, h * 0.78f), sw, StrokeCap.Round)
-            drawCircle(Color(0xFF0E121A), knobR + 1.dp.toPx(), Offset(w * 0.44f, h * 0.78f))
-            drawCircle(tint, knobR, Offset(w * 0.44f, h * 0.78f), style = Stroke(sw))
+            drawLine(3.4f, 17.2f, 8.2f, 17.2f, tint, width = 1.8f)
+            drawLine(12.8f, 17.2f, 20.6f, 17.2f, tint, width = 1.8f)
+            drawCircle(10.5f, 17.2f, 2.2f, tint, fillAlpha = 0.20f, strokeWidth = 1.8f)
         }
     }
 
@@ -1378,7 +1285,7 @@ object OretmMenuIcons {
         size: Dp = 22.dp,
         tint: Color = Color.White
     ) {
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             fun drawFourPointStar(cx: Float, cy: Float, r: Float) {

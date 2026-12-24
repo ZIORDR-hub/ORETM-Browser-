@@ -572,7 +572,10 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             if (forceClearCache) {
                 newsRepository.clearCache()
             }
-            val (items, isFallback) = newsRepository.fetchLiveDiscoverFeed()
+            val (items, isFallback) = newsRepository.fetchLiveDiscoverFeed(
+                userRegion = settings.value.region,
+                forceRefresh = forceClearCache
+            )
             val timeLabel = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
             _newsFeedState.update {
                 it.copy(
@@ -2243,12 +2246,15 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun setSyncPasswords(enabled: Boolean) = viewModelScope.launch { settingsRepository.setSyncPasswords(enabled) }
 
     fun setSearchEngine(engine: SearchEngine) = viewModelScope.launch { settingsRepository.setSearchEngine(engine) }
-    fun setOpenSearchEngineOnLaunch(enabled: Boolean) = viewModelScope.launch {
-        settingsRepository.setOpenSearchEngineOnLaunch(enabled)
-        showMessage(
-            if (enabled) "Запуск сразу в ${settings.value.searchEngine.displayName}"
-            else "Стартовая страница ORETM включена"
-        )
+    fun setOpenSearchEngineOnLaunch(enabled: Boolean) {
+        settingsRepository.saveOpenSearchEngineOnLaunchSync(enabled)
+        viewModelScope.launch {
+            settingsRepository.setOpenSearchEngineOnLaunch(enabled)
+            showMessage(
+                if (enabled) "Запуск сразу в ${settings.value.searchEngine.displayName}"
+                else "Стартовая страница ORETM включена"
+            )
+        }
     }
     fun setAddressBarPosition(pos: AddressBarPosition) = viewModelScope.launch { settingsRepository.setAddressBarPosition(pos) }
     fun setAddressBarShape(shape: AddressBarShapeStyle) = viewModelScope.launch { settingsRepository.setAddressBarShape(shape) }

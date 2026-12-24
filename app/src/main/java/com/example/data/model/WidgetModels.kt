@@ -185,18 +185,22 @@ data class DiscoverArticle(
     val sourceName: String,
     val publishedAgo: String,
     val topic: NewsTopic,
-    val region: NewsWorldRegion = NewsWorldRegion.EUROPE
+    val region: NewsWorldRegion = NewsWorldRegion.EUROPE,
+    val publishedAtMillis: Long = 0L
 )
 
 fun defaultNewsChannels(): List<NewsTopic> = listOf(
     NewsTopic.TOP,
     NewsTopic.TECH,
     NewsTopic.WORLD,
-    NewsTopic.WEATHER,
-    NewsTopic.SPORTS,
-    NewsTopic.GAMING,
     NewsTopic.SCIENCE,
-    NewsTopic.ECONOMY
+    NewsTopic.GAMING,
+    NewsTopic.AUTO,
+    NewsTopic.SPORTS,
+    NewsTopic.CINEMA,
+    NewsTopic.ECONOMY,
+    NewsTopic.LOCAL,
+    NewsTopic.WEATHER
 )
 
 @Immutable

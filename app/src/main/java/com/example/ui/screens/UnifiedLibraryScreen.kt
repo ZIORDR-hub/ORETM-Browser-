@@ -243,7 +243,7 @@ fun UnifiedLibraryScreen(
                                 LibraryItemCard(
                                     title = dl.fileName,
                                     subtitle = "${formatFileSizeRu(dl.sizeBytes)} • ${dl.status} • ${dl.localPath}",
-                                    onClick = {},
+                                    onClick = onOpenFileExplorer,
                                     onDelete = { onDeleteDownload(dl.id) },
                                     leading = {
                                         OretmIcons.Download(size = 20.dp, tint = ext.shieldGreen)
@@ -346,9 +346,9 @@ private fun LibraryItemCard(
         modifier = Modifier
             .widthIn(max = 600.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, ext.glassBorder)
     ) {

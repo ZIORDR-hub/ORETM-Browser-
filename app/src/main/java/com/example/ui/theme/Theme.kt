@@ -47,7 +47,7 @@ data class OretmExtendedColors(
     val border: Color = GoogleLightOutline,
     val textPrimary: Color = GoogleLightText,
     val textSecondary: Color = GoogleLightTextSecondary,
-    val cardCornerRadiusDp: Int = 22,
+    val cardCornerRadiusDp: Int = 20,
     val densityScale: Float = 1.0f
 )
 
@@ -505,7 +505,7 @@ fun OretmBrowserTheme(
     fontPreset: AppFontPreset = AppFontPreset.INTER,
     isIncognito: Boolean = false,
     customAccentHex: Long = 0L,
-    cardCornerRadiusDp: Int = 22,
+    cardCornerRadiusDp: Int = 20,
     uiDensityMode: UiDensityMode = UiDensityMode.COMFORTABLE,
     content: @Composable () -> Unit
 ) {

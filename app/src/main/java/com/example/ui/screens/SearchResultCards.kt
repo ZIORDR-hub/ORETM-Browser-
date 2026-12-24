@@ -55,6 +55,7 @@ import com.example.ui.icons.OretmIcons
 import com.example.ui.icons.OretmMenuIcons
 import com.example.ui.icons.OretmRichIcons
 import com.example.ui.icons.SearchTabIconKind
+import com.example.ui.components.oretmImageLongPress
 import com.example.ui.theme.LocalOretmColors
 import kotlin.math.cos
 import kotlin.math.sin
@@ -135,7 +136,8 @@ internal fun SearchPhotoBox(
         val request = remember(activeUrl, context) {
             ImageRequest.Builder(context)
                 .data(activeUrl)
-                .addHeader("User-Agent", ORETM_IMAGE_USER_AGENT)
+                .setHeader("User-Agent", ORETM_IMAGE_USER_AGENT)
+                .removeHeader("Referer")
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .diskCachePolicy(CachePolicy.ENABLED)
                 .crossfade(true)
@@ -370,11 +372,13 @@ internal fun SearchResultCard(
 internal fun SearchImageGridCard(
     item: SearchImageResult,
     onClick: () -> Unit,
+    onLongPress: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
+            .oretmImageLongPress(onLongPress = onLongPress)
             .clickable(onClick = onClick)
             .testTag("search_image_card"),
         shape = RoundedCornerShape(16.dp),

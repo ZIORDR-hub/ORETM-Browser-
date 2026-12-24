@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.IconButton
@@ -34,7 +35,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,15 +47,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.SubcomposeAsyncImage
-import com.example.R
 import com.example.data.model.DiscoverArticle
 import com.example.data.model.NewsFeedState
 import com.example.data.model.NewsTopic
@@ -66,24 +65,8 @@ import com.example.ui.icons.SearchTabIconKind
 import com.example.ui.theme.LocalOretmColors
 import kotlin.math.abs
 
-private val FeedFallbackDrawables = listOf(
-    R.drawable.wallpaper_shanghai_lights,
-    R.drawable.wallpaper_istanbul_bosphorus,
-    R.drawable.wallpaper_dubai_panorama,
-    R.drawable.wallpaper_galata_sunset,
-    R.drawable.wallpaper_castle_valley,
-    R.drawable.wallpaper_cloud_temple,
-    R.drawable.wallpaper_saturn_rings,
-    R.drawable.wallpaper_deep_blue_3d,
-    R.drawable.wallpaper_pastel_glow,
-    R.drawable.wallpaper_purple_silk,
-    R.drawable.wallpaper_peach_silk
-)
-
-private fun fallbackDrawableFor(article: DiscoverArticle): Int {
-    val idx = abs(article.id.hashCode() + article.topic.ordinal * 3) % FeedFallbackDrawables.size
-    return FeedFallbackDrawables[idx]
-}
+private const val INITIAL_VISIBLE_NEWS_COUNT = 24
+private const val NEWS_PAGE_STEP = 24
 
 private fun baseLikesCount(article: DiscoverArticle): Int =
     18 + (abs(article.id.hashCode()) % 420)
@@ -230,9 +213,18 @@ fun DiscoverFeedSection(
     onToggleLike: (String) -> Unit,
     onDismissArticle: (String) -> Unit,
     onOpenChannelManager: () -> Unit,
-    onOpenRegionPicker: () -> Unit = {}
+    onOpenRegionPicker: () -> Unit = {},
+    onImageLongPress: (String, String?) -> Unit = { _, _ -> }
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    var visibleCount by remember(
+        selectedTab,
+        feedState.selectedTopic,
+        feedState.selectedRegion,
+        searchQuery
+    ) {
+        mutableIntStateOf(INITIAL_VISIBLE_NEWS_COUNT)
+    }
 
     val baseFiltered = remember(
         feedState.articles,
@@ -285,6 +277,10 @@ fun DiscoverFeedSection(
         listOf(NewsTopic.ALL) + feedState.activeChannels
     }
 
+    val displayedArticles = remember(baseFiltered, visibleCount) {
+        baseFiltered.take(visibleCount)
+    }
+
     Column(
         modifier = Modifier
             .widthIn(max = 600.dp)
@@ -292,7 +288,57 @@ fun DiscoverFeedSection(
             .testTag("discover_feed_section"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Slim search bar + refresh control (accessible across For You / Для вас / News / Bildlich)
+        // Live feed summary bar with "Обновить ленту" pill for FOR_YOU and NEWS tabs
+        if (selectedTab == StartFeedTab.FOR_YOU || selectedTab == StartFeedTab.NEWS) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "${baseFiltered.size} свежих новостей",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (feedState.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp,
+                            color = LocalOretmColors.current.accent
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = cardColor,
+                    border = cardBorder,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(enabled = !feedState.isLoading, onClick = onRefreshFeed)
+                        .testTag("discover_refresh_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OretmIcons.Refresh(size = 15.dp, tint = LocalOretmColors.current.accent)
+                        Text(
+                            text = "Обновить ленту",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+
+        // Slim search bar + refresh control (accessible across Для вас / News)
         if (selectedTab == StartFeedTab.PERSONAL || selectedTab == StartFeedTab.NEWS) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -370,21 +416,23 @@ fun DiscoverFeedSection(
                     }
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = cardColor,
-                    border = cardBorder,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable(enabled = !feedState.isLoading, onClick = onRefreshFeed)
-                        .testTag("discover_refresh_button")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        OretmIcons.Refresh(
-                            size = 18.dp,
-                            tint = LocalOretmColors.current.accent
-                        )
+                if (selectedTab == StartFeedTab.PERSONAL) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = cardColor,
+                        border = cardBorder,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable(enabled = !feedState.isLoading, onClick = onRefreshFeed)
+                            .testTag("discover_refresh_button")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            OretmIcons.Refresh(
+                                size = 18.dp,
+                                tint = LocalOretmColors.current.accent
+                            )
+                        }
                     }
                 }
             }
@@ -443,7 +491,7 @@ fun DiscoverFeedSection(
         if (baseFiltered.isEmpty()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = cardColor,
                 border = cardBorder
             ) {
@@ -480,7 +528,7 @@ fun DiscoverFeedSection(
         } else {
             when (selectedTab) {
                 StartFeedTab.FOR_YOU -> {
-                    val first = baseFiltered.first()
+                    val first = displayedArticles.first()
                     ForYouFeaturedCard(
                         article = first,
                         index = 0,
@@ -490,17 +538,19 @@ fun DiscoverFeedSection(
                         onOpen = { onOpenArticle(first.url) },
                         onLike = { onToggleLike(first.id) },
                         onShare = { onShareArticle(first) },
-                        onDismiss = { onDismissArticle(first.id) }
+                        onDismiss = { onDismissArticle(first.id) },
+                        onImageLongPress = onImageLongPress
                     )
 
                     if (topFiveArticles.size >= 3) {
                         MostReadTopFiveCard(
                             articles = topFiveArticles,
-                            onOpenArticle = onOpenArticle
+                            onOpenArticle = onOpenArticle,
+                            onImageLongPress = onImageLongPress
                         )
                     }
 
-                    baseFiltered.drop(1).forEachIndexed { idx, article ->
+                    displayedArticles.drop(1).forEachIndexed { idx, article ->
                         if (idx % 3 == 0) {
                             ForYouFeaturedCard(
                                 article = article,
@@ -511,7 +561,8 @@ fun DiscoverFeedSection(
                                 onOpen = { onOpenArticle(article.url) },
                                 onLike = { onToggleLike(article.id) },
                                 onShare = { onShareArticle(article) },
-                                onDismiss = { onDismissArticle(article.id) }
+                                onDismiss = { onDismissArticle(article.id) },
+                                onImageLongPress = onImageLongPress
                             )
                         } else {
                             NewsCompactListCard(
@@ -523,14 +574,15 @@ fun DiscoverFeedSection(
                                 onOpen = { onOpenArticle(article.url) },
                                 onLike = { onToggleLike(article.id) },
                                 onShare = { onShareArticle(article) },
-                                onDismiss = { onDismissArticle(article.id) }
+                                onDismiss = { onDismissArticle(article.id) },
+                                onImageLongPress = onImageLongPress
                             )
                         }
                     }
                 }
 
                 StartFeedTab.PERSONAL -> {
-                    baseFiltered.forEachIndexed { idx, article ->
+                    displayedArticles.forEachIndexed { idx, article ->
                         ForYouFeaturedCard(
                             article = article,
                             index = idx,
@@ -540,13 +592,14 @@ fun DiscoverFeedSection(
                             onOpen = { onOpenArticle(article.url) },
                             onLike = { onToggleLike(article.id) },
                             onShare = { onShareArticle(article) },
-                            onDismiss = { onDismissArticle(article.id) }
+                            onDismiss = { onDismissArticle(article.id) },
+                            onImageLongPress = onImageLongPress
                         )
                     }
                 }
 
                 StartFeedTab.NEWS -> {
-                    baseFiltered.forEachIndexed { idx, article ->
+                    displayedArticles.forEachIndexed { idx, article ->
                         NewsCompactListCard(
                             article = article,
                             index = idx,
@@ -556,13 +609,14 @@ fun DiscoverFeedSection(
                             onOpen = { onOpenArticle(article.url) },
                             onLike = { onToggleLike(article.id) },
                             onShare = { onShareArticle(article) },
-                            onDismiss = { onDismissArticle(article.id) }
+                            onDismiss = { onDismissArticle(article.id) },
+                            onImageLongPress = onImageLongPress
                         )
                     }
                 }
 
                 StartFeedTab.BILDLICH -> {
-                    baseFiltered.forEachIndexed { idx, article ->
+                    displayedArticles.forEachIndexed { idx, article ->
                         BildlichPortraitCard(
                             article = article,
                             index = idx,
@@ -572,53 +626,74 @@ fun DiscoverFeedSection(
                             onOpen = { onOpenArticle(article.url) },
                             onLike = { onToggleLike(article.id) },
                             onShare = { onShareArticle(article) },
-                            onDismiss = { onDismissArticle(article.id) }
+                            onDismiss = { onDismissArticle(article.id) },
+                            onImageLongPress = onImageLongPress
                         )
                     }
                 }
 
                 StartFeedTab.WIDGETS -> Unit
             }
-        }
-    }
-}
 
-@Composable
-private fun ArticlePhotoView(
-    article: DiscoverArticle,
-    modifier: Modifier = Modifier
-) {
-    val fallbackRes = remember(article.id) { fallbackDrawableFor(article) }
-    if (article.imageUrl.isNotBlank()) {
-        SubcomposeAsyncImage(
-            model = article.imageUrl,
-            contentDescription = article.title,
-            contentScale = ContentScale.Crop,
-            modifier = modifier,
-            error = {
-                Image(
-                    painter = painterResource(id = fallbackRes),
-                    contentDescription = article.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            },
-            loading = {
-                Image(
-                    painter = painterResource(id = fallbackRes),
-                    contentDescription = article.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+            // Smooth progressive pagination (keeps 60 FPS opening, expands to full 50-100+ list)
+            if (visibleCount < baseFiltered.size) {
+                val remaining = baseFiltered.size - visibleCount
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = LocalOretmColors.current.accent.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, LocalOretmColors.current.accent.copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable {
+                                visibleCount = (visibleCount + NEWS_PAGE_STEP).coerceAtMost(baseFiltered.size)
+                            }
+                            .testTag("discover_load_more_button")
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Показать ещё ($remaining)",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = LocalOretmColors.current.accent,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    if (remaining > NEWS_PAGE_STEP) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = cardColor,
+                            border = cardBorder,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable { visibleCount = baseFiltered.size }
+                                .testTag("discover_show_all_button")
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Все (${baseFiltered.size})",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
             }
-        )
-    } else {
-        Image(
-            painter = painterResource(id = fallbackRes),
-            contentDescription = article.title,
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-        )
+        }
     }
 }
 
@@ -632,16 +707,17 @@ private fun ForYouFeaturedCard(
     onOpen: () -> Unit,
     onLike: () -> Unit,
     onShare: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onImageLongPress: (String, String?) -> Unit = { _, _ -> }
 ) {
     val accent = Color(article.topic.accentHex)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onOpen)
             .testTag("discover_article_$index"),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = cardColor,
         border = cardBorder
     ) {
@@ -693,7 +769,7 @@ private fun ForYouFeaturedCard(
                     .padding(horizontal = 12.dp)
                     .clip(RoundedCornerShape(16.dp))
             ) {
-                ArticlePhotoView(article = article, modifier = Modifier.fillMaxSize())
+                ArticlePhotoView(article = article, modifier = Modifier.fillMaxSize(), onImageLongPress = onImageLongPress)
             }
 
             // Bold headline
@@ -726,7 +802,8 @@ private fun ForYouFeaturedCard(
 @Composable
 private fun MostReadTopFiveCard(
     articles: List<DiscoverArticle>,
-    onOpenArticle: (String) -> Unit
+    onOpenArticle: (String) -> Unit,
+    onImageLongPress: (String, String?) -> Unit = { _, _ -> }
 ) {
     val firstColumn = articles.take(3)
     val secondColumn = articles.drop(3).take(2)
@@ -735,7 +812,7 @@ private fun MostReadTopFiveCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("most_read_card"),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = Color(0xFF281D13),
         border = BorderStroke(1.dp, Color(0xFF5A3D22).copy(alpha = 0.72f))
     ) {
@@ -793,7 +870,8 @@ private fun MostReadTopFiveCard(
                                 MostReadRowItem(
                                     rank = idx + 1,
                                     article = article,
-                                    onClick = { onOpenArticle(article.url) }
+                                    onClick = { onOpenArticle(article.url) },
+                                    onImageLongPress = onImageLongPress
                                 )
                             }
                         }
@@ -808,7 +886,8 @@ private fun MostReadTopFiveCard(
                                     MostReadRowItem(
                                         rank = idx + 4,
                                         article = article,
-                                        onClick = { onOpenArticle(article.url) }
+                                        onClick = { onOpenArticle(article.url) },
+                                        onImageLongPress = onImageLongPress
                                     )
                                 }
                             }
@@ -824,7 +903,8 @@ private fun MostReadTopFiveCard(
 private fun MostReadRowItem(
     rank: Int,
     article: DiscoverArticle,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onImageLongPress: (String, String?) -> Unit = { _, _ -> }
 ) {
     val badgeColor = when (rank) {
         1 -> Color(0xFFDC2626)
@@ -848,7 +928,7 @@ private fun MostReadRowItem(
                 .size(64.dp)
                 .clip(RoundedCornerShape(12.dp))
         ) {
-            ArticlePhotoView(article = article, modifier = Modifier.fillMaxSize())
+            ArticlePhotoView(article = article, modifier = Modifier.fillMaxSize(), onImageLongPress = onImageLongPress)
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -907,7 +987,8 @@ private fun NewsCompactListCard(
     onOpen: () -> Unit,
     onLike: () -> Unit,
     onShare: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onImageLongPress: (String, String?) -> Unit = { _, _ -> }
 ) {
     val accent = Color(article.topic.accentHex)
     Surface(
@@ -977,7 +1058,7 @@ private fun NewsCompactListCard(
                         .size(width = 104.dp, height = 82.dp)
                         .clip(RoundedCornerShape(14.dp))
                 ) {
-                    ArticlePhotoView(article = article, modifier = Modifier.fillMaxSize())
+                    ArticlePhotoView(article = article, modifier = Modifier.fillMaxSize(), onImageLongPress = onImageLongPress)
                 }
             }
 
@@ -1004,7 +1085,8 @@ private fun BildlichPortraitCard(
     onOpen: () -> Unit,
     onLike: () -> Unit,
     onShare: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onImageLongPress: (String, String?) -> Unit = { _, _ -> }
 ) {
     Surface(
         modifier = Modifier
@@ -1022,7 +1104,7 @@ private fun BildlichPortraitCard(
                     .fillMaxWidth()
                     .height(340.dp)
             ) {
-                ArticlePhotoView(article = article, modifier = Modifier.fillMaxSize())
+                ArticlePhotoView(article = article, modifier = Modifier.fillMaxSize(), onImageLongPress = onImageLongPress)
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

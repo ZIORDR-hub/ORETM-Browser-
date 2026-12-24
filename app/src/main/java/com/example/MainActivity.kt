@@ -81,6 +81,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -161,8 +163,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        val app = application
         setContent {
-            OretmBrowserApp()
+            val browserViewModel: BrowserViewModel = viewModel(
+                factory = remember(app) {
+                    object : ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST")
+                        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                            return BrowserViewModel(app) as T
+                        }
+                    }
+                }
+            )
+            OretmBrowserApp(viewModel = browserViewModel)
         }
     }
 }
@@ -250,6 +263,15 @@ fun OretmBrowserApp(
     var pendingBiometricGate by remember { mutableStateOf<Pair<com.example.data.local.BiometricGateTarget, () -> Unit>?>(null) }
     var dismissedHttpWarningUrl by remember { mutableStateOf<String?>(null) }
     var showSiteLockSheet by remember { mutableStateOf(false) }
+    val eyeCarePrefs = remember(context) { context.getSharedPreferences("oretm_eyecare_prefs", Context.MODE_PRIVATE) }
+    var eyeCareEnabled by remember { mutableStateOf(eyeCarePrefs.getBoolean("eye_care_enabled", false)) }
+    val toggleEyeCare: () -> Unit = {
+        val next = !eyeCareEnabled
+        eyeCareEnabled = next
+        eyeCarePrefs.edit().putBoolean("eye_care_enabled", next).apply()
+        viewModel.showMessage(if (next) "Фильтр защиты глаз включён" else "Фильтр защиты глаз выключен")
+    }
+    var floatingPillDismissedUrl by remember { mutableStateOf<String?>(null) }
     var zenModeEnabled by remember { mutableStateOf(false) }
     var zoomLoupeEnabled by remember { mutableStateOf(false) }
     var contextMenuTarget by remember { mutableStateOf<com.example.ui.components.BrowserContextTarget?>(null) }
@@ -694,6 +716,9 @@ fun OretmBrowserApp(
                             },
                             onClearDataOneTap = { viewModel.toggleDeleteDataDialog(true) },
                             onOpenRegionPicker = { showQuickRegionPicker = true },
+                            onImageLongPress = { imgUrl, linkUrl ->
+                                contextMenuTarget = com.example.ui.components.BrowserContextTarget.Image(imgUrl, linkUrl)
+                            },
                             onShowMessage = viewModel::showMessage
                         )
                     } else {
@@ -716,6 +741,9 @@ fun OretmBrowserApp(
                             onPlayOfflineGame = viewModel::openStarfallEasterEgg,
                             onLongPressImage = { imgUrl, linkUrl ->
                                 contextMenuTarget = com.example.ui.components.BrowserContextTarget.Image(imgUrl, linkUrl)
+                            },
+                            onLongPressLink = { linkUrl, label ->
+                                contextMenuTarget = com.example.ui.components.BrowserContextTarget.Link(linkUrl, label)
                             },
                             onLongPressPage = {
                                 contextMenuTarget = com.example.ui.components.BrowserContextTarget.PageBackground(
@@ -1063,6 +1091,14 @@ fun OretmBrowserApp(
                     onClearHistory = viewModel::clearSearchHistory,
                     onAskOretmAi = viewModel::openOretmAiWithContext,
                     onToggleDeepSearch = viewModel::toggleDeepSearch,
+                    onImageLongPress = { imgUrl, linkUrl ->
+                        contextMenuTarget = com.example.ui.components.BrowserContextTarget.Image(imgUrl, linkUrl)
+                    },
+                    onSearchWithLens = { url ->
+                        runCatching { viewModel.openLensWithImage(android.net.Uri.parse(url)) }
+                            .onFailure { viewModel.openScreen(BrowserOverlayScreen.LENS_SCANNER) }
+                    },
+                    onShareLink = { title, url -> shareLink(title, url) },
                     onBack = { viewModel.openScreen(BrowserOverlayScreen.NONE) },
                     settings = settings,
                     isIncognito = activeTab.isIncognito
@@ -1289,7 +1325,9 @@ fun OretmBrowserApp(
                 zenModeEnabled = zenModeEnabled,
                 onToggleZenMode = { zenModeEnabled = !zenModeEnabled },
                 zoomLoupeEnabled = zoomLoupeEnabled,
-                onToggleZoomLoupe = { zoomLoupeEnabled = !zoomLoupeEnabled }
+                onToggleZoomLoupe = { zoomLoupeEnabled = !zoomLoupeEnabled },
+                eyeCareEnabled = eyeCareEnabled,
+                onToggleEyeCare = toggleEyeCare
             )
 
             AssistantSheetOverlay(
@@ -1501,7 +1539,11 @@ fun OretmBrowserApp(
                     onOpenCalculator = { showCalculatorDialog = true },
                     onOpenNotes = { showStandaloneNoteDialog = true },
                     onOpenReaderMode = viewModel::openReaderModeForActiveTab,
-                    onOpenPasswords = { viewModel.openSettingsSubPage(SettingsSubPage.SAFETY_CHECK) },
+                    onOpenPasswords = {
+                        runWithBiometricGate(com.example.data.local.BiometricGateTarget.PASSWORDS) {
+                            viewModel.openSettingsSubPage(SettingsSubPage.AUTOFILL)
+                        }
+                    },
                     onOpenSpeedtest = { showSpeedtestDialog = true },
                     onOpenPasswordGen = { showPasswordGenDialog = true },
                     onOpenScreenshot = {
@@ -1525,7 +1567,9 @@ fun OretmBrowserApp(
                     zenModeEnabled = zenModeEnabled,
                     onToggleZenMode = { zenModeEnabled = !zenModeEnabled },
                     zoomLoupeEnabled = zoomLoupeEnabled,
-                    onToggleZoomLoupe = { zoomLoupeEnabled = !zoomLoupeEnabled }
+                    onToggleZoomLoupe = { zoomLoupeEnabled = !zoomLoupeEnabled },
+                    eyeCareEnabled = eyeCareEnabled,
+                    onToggleEyeCare = toggleEyeCare
                 )
             }
 
@@ -1576,6 +1620,29 @@ fun OretmBrowserApp(
                         onShareLink = { url -> shareLink(activeTab.title.ifBlank { "ORETM" }, url) }
                     )
                 }
+                is com.example.ui.components.BrowserContextTarget.Link -> {
+                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                    com.example.ui.components.LinkContextMenuSheet(
+                        linkUrl = target.linkUrl,
+                        label = target.label,
+                        onDismiss = { contextMenuTarget = null },
+                        onOpenInNewTab = { url -> viewModel.openNewTab(isIncognito = false, url = url) },
+                        onOpenInGroupTab = { url ->
+                            viewModel.createGroupTab("Группа", com.example.data.model.TabGroupColor.BLUE)
+                            viewModel.openResolvedUrlInTab(url)
+                        },
+                        onOpenInIncognito = { url ->
+                            runWithBiometricGate(com.example.data.local.BiometricGateTarget.INCOGNITO) {
+                                viewModel.openNewTab(isIncognito = true, url = url)
+                            }
+                        },
+                        onCopyLinkAddress = { url ->
+                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("ORETM Link", url))
+                            viewModel.showMessage("Ссылка скопирована")
+                        },
+                        onShareLink = { url -> shareLink(target.label.ifBlank { "ORETM" }, url) }
+                    )
+                }
                 is com.example.ui.components.BrowserContextTarget.PageBackground -> {
                     com.example.ui.components.PageContextMenuSheet(
                         pageUrl = target.pageUrl,
@@ -1609,6 +1676,7 @@ fun OretmBrowserApp(
             previewImageUrl?.let { imgUrl ->
                 com.example.ui.components.ImagePreviewFullscreenDialog(
                     imageUrl = imgUrl,
+                    title = "Предпросмотр фото",
                     onDismiss = { previewImageUrl = null },
                     onDownload = { url ->
                         runCatching {
@@ -1623,7 +1691,13 @@ fun OretmBrowserApp(
                             viewModel.recordDownload(fileName, url, "image/*", 0L, "COMPLETED", "Downloads/ORETM/$fileName")
                             viewModel.showMessage("Скачивание начато: $fileName")
                         }.onFailure { viewModel.showMessage("Не удалось скачать изображение") }
-                    }
+                    },
+                    onSearchWithLens = { url ->
+                        runCatching { viewModel.openLensWithImage(android.net.Uri.parse(url)) }
+                            .onFailure { viewModel.openScreen(BrowserOverlayScreen.LENS_SCANNER) }
+                    },
+                    onOpenSource = { url -> viewModel.openNewTab(isIncognito = false, url = url) },
+                    onShare = { url -> shareLink(activeTab.title.ifBlank { "ORETM Фото" }, url) }
                 )
             }
 
@@ -1710,6 +1784,28 @@ fun OretmBrowserApp(
                     )
                 }
             }
+
+            // Floating 1-click Reader Mode + Eye-Care Night Filter pill on webpages
+            val showFloatingPill = activeScreen == BrowserOverlayScreen.NONE &&
+                !activeTab.isHome &&
+                activeTab.url.isNotBlank() &&
+                !zenModeEnabled &&
+                !zoomLoupeEnabled &&
+                floatingPillDismissedUrl != activeTab.url
+            com.example.ui.components.FloatingReaderAndEyeCarePill(
+                visible = showFloatingPill,
+                eyeCareEnabled = eyeCareEnabled,
+                onOpenReaderMode = viewModel::openReaderModeForActiveTab,
+                onToggleEyeCare = toggleEyeCare,
+                onDismiss = { floatingPillDismissedUrl = activeTab.url },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(end = 14.dp, bottom = if (pipMediaState != null) 168.dp else 94.dp)
+            )
+
+            // Pointer-transparent warm Eye-Care Night Filter tint above app content
+            com.example.ui.components.EyeCareNightFilterOverlay(enabled = eyeCareEnabled)
 
             if (showBottomQuickActions) {
                 BottomBarQuickActionsSheet(

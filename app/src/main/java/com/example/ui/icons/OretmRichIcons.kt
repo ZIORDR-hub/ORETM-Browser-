@@ -1,6 +1,8 @@
 package com.example.ui.icons
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -36,7 +38,7 @@ object OretmRichIcons {
         val primary = if (config.palette.isMulticolor) Color(0xFF3B82F6) else Color(config.palette.primaryHex)
         val secondary = if (config.palette.isMulticolor) Color(0xFF60A5FA) else Color(config.palette.secondaryHex)
         val style = config.style
-        Canvas(modifier = modifier.size(scaledSize)) {
+        Canvas(modifier = modifier.requiredSize(scaledSize).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val roof = Path().apply {
@@ -178,7 +180,7 @@ object OretmRichIcons {
         val primary = if (config.palette.isMulticolor) Color(0xFF6366F1) else Color(config.palette.primaryHex)
         val secondary = if (config.palette.isMulticolor) Color(0xFF38BDF8) else Color(config.palette.secondaryHex)
         val style = config.style
-        Canvas(modifier = modifier.size(scaledSize)) {
+        Canvas(modifier = modifier.requiredSize(scaledSize).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val body = Path().apply {
@@ -343,7 +345,7 @@ object OretmRichIcons {
         val primary = if (config.palette.isMulticolor) Color(0xFF38BDF8) else Color(config.palette.primaryHex)
         val secondary = if (config.palette.isMulticolor) Color(0xFF6366F1) else Color(config.palette.secondaryHex)
         val style = config.style
-        Canvas(modifier = modifier.size(scaledSize)) {
+        Canvas(modifier = modifier.requiredSize(scaledSize).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val shoulders = Path().apply {
@@ -494,7 +496,7 @@ object OretmRichIcons {
             modifier = modifier,
             baseSize = size
         ) { fg, _ ->
-        Canvas(modifier = Modifier.size(size * 0.88f)) {
+        Canvas(modifier = Modifier.requiredSize(size * 0.88f).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val fgSoft = fg.copy(alpha = 0.72f)
@@ -744,7 +746,7 @@ object OretmRichIcons {
         }
         val effective = if (mono) tint else if (config.palette.isMulticolor) brandColor else Color(config.palette.primaryHex)
         val fg = if (mono) tint else Color.White
-        Canvas(modifier = modifier.size(scaledSize)) {
+        Canvas(modifier = modifier.requiredSize(scaledSize).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val st = Stroke(width = (if (isMinimal) 1.0f else 1.4f).dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)

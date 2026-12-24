@@ -120,7 +120,9 @@ fun ChromeQuickMenuOverlay(
     zenModeEnabled: Boolean = false,
     onToggleZenMode: () -> Unit = {},
     zoomLoupeEnabled: Boolean = false,
-    onToggleZoomLoupe: () -> Unit = {}
+    onToggleZoomLoupe: () -> Unit = {},
+    eyeCareEnabled: Boolean = false,
+    onToggleEyeCare: () -> Unit = {}
 ) {
     val ext = LocalOretmColors.current
     val strings = LocalAppStrings.current
@@ -180,7 +182,7 @@ fun ChromeQuickMenuOverlay(
                             onClick = {}
                         )
                         .testTag("chrome_quick_menu"),
-                    shape = RoundedCornerShape(ext.cardCornerRadiusDp.coerceAtLeast(22).dp),
+                    shape = RoundedCornerShape(ext.cardCornerRadiusDp.coerceAtLeast(20).dp),
                     color = ext.bgCard,
                     tonalElevation = 8.dp,
                     shadowElevation = 18.dp,
@@ -582,6 +584,46 @@ fun ChromeQuickMenuOverlay(
                                         onDismiss()
                                     },
                                     activeColor = Color(0xFF0EA5E9)
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .clickable {
+                                        onToggleEyeCare()
+                                        onDismiss()
+                                    }
+                                    .padding(start = 14.dp, end = 10.dp)
+                                    .testTag("menu_eye_care_filter"),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                MenuIconBadge(color = Color(0xFFF59E0B)) {
+                                    OretmIcons.DarkMoon(size = 18.dp, tint = Color.White)
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Фильтр для глаз (Ночной)",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "Тёплый оттенок экрана в 1 клик",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
+                                OretmExpressiveSwitch(
+                                    checked = eyeCareEnabled,
+                                    onCheckedChange = {
+                                        onToggleEyeCare()
+                                        onDismiss()
+                                    },
+                                    activeColor = Color(0xFFF59E0B)
                                 )
                             }
                             ChromeMenuRow(

@@ -120,11 +120,14 @@ enum class NewsTopic(val displayName: String, val accentHex: Long, val isChannel
     TOP("Главное", 0xFFEF4444),
     TECH("Технологии", 0xFF3B82F6),
     WORLD("Мир", 0xFF14B8A6),
-    WEATHER("Погода", 0xFF0EA5E9),
-    SPORTS("Спорт", 0xFF22C55E),
-    GAMING("Игры", 0xFFA855F7),
     SCIENCE("Наука", 0xFF6366F1),
-    ECONOMY("Экономика", 0xFFF59E0B)
+    GAMING("Игры", 0xFFA855F7),
+    AUTO("Авто", 0xFFF97316),
+    SPORTS("Спорт", 0xFF22C55E),
+    CINEMA("Кино", 0xFFEC4899),
+    ECONOMY("Экономика", 0xFFF59E0B),
+    LOCAL("Локальные", 0xFF06B6D4),
+    WEATHER("Погода", 0xFF0EA5E9)
 }
 
 enum class NewsWorldRegion(

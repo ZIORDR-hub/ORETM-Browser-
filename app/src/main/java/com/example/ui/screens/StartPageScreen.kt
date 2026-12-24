@@ -168,6 +168,7 @@ fun StartPageScreen(
     onToggleHttpsOnly: (Boolean) -> Unit = {},
     onClearDataOneTap: () -> Unit = {},
     onOpenRegionPicker: () -> Unit = {},
+    onImageLongPress: (String, String?) -> Unit = { _, _ -> },
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -782,7 +783,8 @@ fun StartPageScreen(
                             onToggleLike = onToggleLikeArticle,
                             onDismissArticle = onDismissArticle,
                             onOpenChannelManager = onOpenChannelManager,
-                            onOpenRegionPicker = onOpenRegionPicker
+                            onOpenRegionPicker = onOpenRegionPicker,
+                            onImageLongPress = onImageLongPress
                         )
                     }
                 }

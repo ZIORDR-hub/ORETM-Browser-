@@ -75,7 +75,7 @@ class SettingsRepository(private val context: Context) {
 
     fun saveOpenSearchEngineOnLaunchSync(enabled: Boolean) {
         runCatching {
-            syncPrefs.edit().putBoolean("oretm_open_search_on_launch", enabled).apply()
+            syncPrefs.edit().putBoolean("oretm_open_search_on_launch", enabled).commit()
         }
     }
 
@@ -86,7 +86,7 @@ class SettingsRepository(private val context: Context) {
 
     fun saveSearchEngineSync(engine: SearchEngine) {
         runCatching {
-            syncPrefs.edit().putString("oretm_search_engine_name", engine.name).apply()
+            syncPrefs.edit().putString("oretm_search_engine_name", engine.name).commit()
         }
     }
 
@@ -341,7 +341,7 @@ class SettingsRepository(private val context: Context) {
             iconScale = (prefs[Keys.ICON_SCALE] ?: 1.0f).coerceIn(0.80f, 1.25f),
             transitionAnimStyle = enumValueOrDefault(prefs[Keys.TRANSITION_ANIM_STYLE], TransitionAnimStyle.SMOOTH_MATERIAL),
             uiDensityMode = enumValueOrDefault(prefs[Keys.UI_DENSITY_MODE], UiDensityMode.COMFORTABLE),
-            cardCornerRadiusDp = (prefs[Keys.CARD_CORNER_RADIUS_DP] ?: 22).coerceIn(8, 28),
+            cardCornerRadiusDp = (prefs[Keys.CARD_CORNER_RADIUS_DP] ?: 20).coerceIn(8, 28),
             showWeatherWidget = prefs[Keys.SHOW_WEATHER] ?: true,
             profileAccessory = enumValueOrDefault(prefs[Keys.PROFILE_ACCESSORY], ProfileAccessory.NONE),
             uiParticleEffect = enumValueOrDefault(prefs[Keys.UI_PARTICLE_EFFECT], UiParticleEffect.AUTO_BY_THEME),

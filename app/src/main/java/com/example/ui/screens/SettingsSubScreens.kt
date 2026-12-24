@@ -304,10 +304,10 @@ fun SafetyCheckSubScreen(
         item {
             ChromeSegmentedItem(
                 title = "Обновления ORETM Engine",
-                subtitle = "Установлена актуальная версия 2.4.0",
+                subtitle = "Установлена актуальная версия 3.3.0",
                 index = 2,
                 totalCount = 4,
-                onClick = {}
+                onClick = null
             ) { OretmMenuIcons.CheckCircle(size = 20.dp, tint = ext.shieldGreen) }
         }
         item {
@@ -316,7 +316,7 @@ fun SafetyCheckSubScreen(
                 subtitle = "Локальных записей в менеджере: $savedPasswordsCount",
                 index = 3,
                 totalCount = 4,
-                onClick = {}
+                onClick = null
             ) { OretmMenuIcons.KeyPassword(size = 20.dp, tint = MaterialTheme.colorScheme.primary) }
         }
     }
@@ -371,9 +371,23 @@ fun AutofillSubScreen(
                 } else {
                     items(credentials.size) { i ->
                         val item = credentials[i]
+                        var revealed by remember(item.id) { mutableStateOf(false) }
+                        val strengthLabel = remember(item.secretValue) {
+                            val p = item.secretValue
+                            val score = (if (p.length >= 10) 1 else 0) +
+                                (if (p.any(Char::isUpperCase)) 1 else 0) +
+                                (if (p.any(Char::isDigit)) 1 else 0) +
+                                (if (p.any { !it.isLetterOrDigit() }) 1 else 0)
+                            when {
+                                p.length < 6 -> "Слабый"
+                                score >= 3 -> "Надёжный"
+                                else -> "Средний"
+                            }
+                        }
+                        val shownSecret = if (revealed) item.secretValue else "•".repeat(item.secretValue.length.coerceIn(6, 12))
                         ChromeSegmentedItem(
                             title = item.siteDomain,
-                            subtitle = "${item.username} • ••••••••",
+                            subtitle = "${item.username} • $shownSecret • $strengthLabel",
                             index = i,
                             totalCount = credentials.size,
                             onClick = {
@@ -381,8 +395,19 @@ fun AutofillSubScreen(
                                 onCopied("Пароль скопирован")
                             },
                             trailing = {
-                                IconButton(onClick = { onDeleteCredential(item.id) }) {
-                                    OretmIcons.Trash(size = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
+                                        onClick = { revealed = !revealed },
+                                        modifier = Modifier.testTag("password_reveal_${item.id}")
+                                    ) {
+                                        OretmMenuIcons.EyeOff(
+                                            size = 18.dp,
+                                            tint = if (revealed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    IconButton(onClick = { onDeleteCredential(item.id) }) {
+                                        OretmIcons.Trash(size = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                             }
                         ) { OretmMenuIcons.KeyPassword(size = 20.dp, tint = MaterialTheme.colorScheme.primary) }
@@ -424,7 +449,7 @@ fun AutofillSubScreen(
                             subtitle = "${item.cardHolder} • ${item.expiryMonthYear}",
                             index = i,
                             totalCount = payments.size,
-                            onClick = {},
+                            onClick = null,
                             trailing = {
                                 IconButton(onClick = { onDeletePayment(item.id) }) {
                                     OretmIcons.Trash(size = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -984,7 +1009,7 @@ fun SiteExceptionsSubScreen(
                     subtitle = "Защита Shield приостановлена",
                     index = i,
                     totalCount = exceptions.size,
-                    onClick = {},
+                    onClick = null,
                     trailing = {
                         IconButton(onClick = { onDeleteException(ex.id) }) {
                             OretmIcons.Trash(size = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1148,7 +1173,7 @@ fun AboutBrowserSubScreen(
                 subtitle = "Блокировка трекеров • Всего заблокировано: ${settings.totalBlockedEver}",
                 index = 1,
                 totalCount = 6,
-                onClick = {}
+                onClick = null
             ) { OretmIcons.Shield(size = 20.dp, tint = ext.shieldGreen, useGradient = false) }
         }
         item {
@@ -1157,7 +1182,7 @@ fun AboutBrowserSubScreen(
                 subtitle = "Мгновенная смена локализации, валют и погоды региона",
                 index = 2,
                 totalCount = 6,
-                onClick = {}
+                onClick = null
             ) { OretmMenuIcons.TranslateIcon(size = 20.dp, tint = Color(0xFF3B82F6)) }
         }
         item {
@@ -1166,7 +1191,7 @@ fun AboutBrowserSubScreen(
                 subtitle = "Погода, курсы валют, часы, заметки, ORETM AI и свои карточки",
                 index = 3,
                 totalCount = 6,
-                onClick = {}
+                onClick = null
             ) { OretmMenuIcons.SparkleAi(size = 20.dp, tint = Color(0xFFF59E0B)) }
         }
         item {
@@ -1175,7 +1200,7 @@ fun AboutBrowserSubScreen(
                 subtitle = "Android WebView • Jetpack Compose Material 3 Expressive",
                 index = 4,
                 totalCount = 6,
-                onClick = {}
+                onClick = null
             ) { OretmMenuIcons.Snowflake(size = 20.dp, tint = Color(0xFF38BDF8)) }
         }
         item {
@@ -1207,7 +1232,7 @@ fun HelpFeedbackSubScreen(
                 subtitle = "Проведите влево или вправо по адресной строке для переключения вкладок",
                 index = 0,
                 totalCount = 3,
-                onClick = {}
+                onClick = null
             ) { OretmIcons.Search(size = 20.dp, tint = MaterialTheme.colorScheme.primary) }
         }
         item {
@@ -1216,7 +1241,7 @@ fun HelpFeedbackSubScreen(
                 subtitle = "Открывает статью без баннеров со сменой шрифта и цвета фона",
                 index = 1,
                 totalCount = 3,
-                onClick = {}
+                onClick = null
             ) { OretmIcons.ReaderMode(size = 20.dp, tint = Color(0xFF14B8A6)) }
         }
         item {
@@ -1225,14 +1250,14 @@ fun HelpFeedbackSubScreen(
                 subtitle = "Включайте скрытие превью в разделе «Конфиденциальность и защита»",
                 index = 2,
                 totalCount = 3,
-                onClick = {}
+                onClick = null
             ) { OretmMenuIcons.EyeOff(size = 20.dp, tint = Color(0xFF818CF8)) }
         }
         item { ChromeGroupHeader("Диагностика") }
         item {
             OutlinedButton(
                 onClick = {
-                    val info = "ORETM Browser 2.4.0 | Search=${settings.searchEngine.displayName} | Shield=${settings.shieldLevel.displayName} | Blocked=${settings.totalBlockedEver}"
+                    val info = "ORETM Browser 3.3.0 | Search=${settings.searchEngine.displayName} | Shield=${settings.shieldLevel.displayName} | Blocked=${settings.totalBlockedEver}"
                     clipboard.setText(AnnotatedString(info))
                     onCopied("Диагностика скопирована")
                 },

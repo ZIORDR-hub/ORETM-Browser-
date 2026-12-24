@@ -202,7 +202,7 @@ fun TabSwitcherScreen(
                     )
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
                         border = BorderStroke(1.dp, ext.glassBorder)
                     ) {
@@ -525,7 +525,7 @@ fun TabSwitcherScreen(
                                 val groupColor = Color(first.groupColorHex ?: 0xFF3B82F6)
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(22.dp),
+                                    shape = RoundedCornerShape(20.dp),
                                     color = MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(1.5.dp, groupColor.copy(alpha = 0.6f))
                                 ) {
@@ -681,7 +681,7 @@ fun TabSwitcherScreen(
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .clip(RoundedCornerShape(22.dp))
+                                                .clip(RoundedCornerShape(20.dp))
                                                 .background(bgColor)
                                         )
                                     }
@@ -916,10 +916,10 @@ private fun TabPreviewCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(180.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onSelect)
             .testTag("tab_card_${tab.id}"),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = if (tab.isIncognito) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.74f)
         else MaterialTheme.colorScheme.surface.copy(alpha = if (LocalOretmColors.current.isDark) 0.68f else 0.84f),
         tonalElevation = if (isActive || isSelected) 6.dp else 2.dp,

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.blur
@@ -201,24 +202,29 @@ fun OretmGlobalWallpaperBackdrop(
             .background(MaterialTheme.colorScheme.background)
     ) {
         if (!isIncognito) {
-            val blurMod = if (settings.wallpaperBlurDp > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                Modifier.blur(settings.wallpaperBlurDp.dp)
-            } else Modifier
+            val allowBlur = !settings.optimizedModeEnabled && !settings.powerSavingEnabled &&
+                settings.wallpaperBlurDp > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            val blurMod = remember(allowBlur, settings.wallpaperBlurDp) {
+                if (allowBlur) Modifier.blur(settings.wallpaperBlurDp.coerceAtMost(18).dp) else Modifier
+            }
 
-            val colorFilter = if (abs(settings.wallpaperSaturation - 1.0f) > 0.02f) {
-                val matrix = ColorMatrix().apply {
-                    setToSaturation(settings.wallpaperSaturation.coerceIn(0.3f, 1.6f))
-                }
-                ColorFilter.colorMatrix(matrix)
-            } else null
+            val colorFilter = remember(settings.wallpaperSaturation) {
+                if (abs(settings.wallpaperSaturation - 1.0f) > 0.02f) {
+                    val matrix = ColorMatrix().apply {
+                        setToSaturation(settings.wallpaperSaturation.coerceIn(0.3f, 1.6f))
+                    }
+                    ColorFilter.colorMatrix(matrix)
+                } else null
+            }
 
-            val hasCustomPhoto = settings.customWallpaperPath.isNotBlank() &&
-                File(settings.customWallpaperPath).exists()
+            val hasCustomPhoto = remember(settings.customWallpaperPath) {
+                settings.customWallpaperPath.isNotBlank() && File(settings.customWallpaperPath).exists()
+            }
             val bundledRes = settings.wallpaperPreset.drawableResId
 
             if (hasCustomPhoto) {
                 AsyncImage(
-                    model = File(settings.customWallpaperPath),
+                    model = settings.customWallpaperPath,
                     contentDescription = "Фон экрана",
                     contentScale = ContentScale.Crop,
                     colorFilter = colorFilter,
@@ -237,14 +243,13 @@ fun OretmGlobalWallpaperBackdrop(
                         .then(blurMod)
                 )
             } else if (settings.wallpaperPreset != StartWallpaperPreset.CLEAN_THEME) {
+                val gradientBrush = remember(settings.wallpaperPreset) {
+                    Brush.linearGradient(settings.wallpaperPreset.colorStops.map { Color(it) })
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            Brush.linearGradient(
-                                settings.wallpaperPreset.colorStops.map { Color(it) }
-                            )
-                        )
+                        .background(gradientBrush)
                 )
             }
 
@@ -253,33 +258,34 @@ fun OretmGlobalWallpaperBackdrop(
                 val baseScrim = ext.bgPrimary
                 val isLightOverDarkDefault = !ext.isDark && !hasCustomPhoto && !settings.wallpaperPreset.isLightBackdrop
                 val userDim = (settings.wallpaperDimAlpha * extraDimFactor).coerceIn(0.05f, 0.78f)
-                val topAlpha = when {
-                    isLightOverDarkDefault -> 0.86f
-                    ext.isDark -> (userDim * 0.48f).coerceIn(0.04f, 0.48f)
-                    else -> (userDim * 0.24f).coerceIn(0.04f, 0.30f)
-                }
-                val midAlpha = when {
-                    isLightOverDarkDefault -> 0.92f
-                    ext.isDark -> (userDim * 0.65f).coerceIn(0.06f, 0.62f)
-                    else -> (userDim * 0.36f).coerceIn(0.06f, 0.42f)
-                }
-                val botAlpha = when {
-                    isLightOverDarkDefault -> 0.96f
-                    ext.isDark -> (userDim * 0.88f).coerceIn(0.10f, 0.78f)
-                    else -> (userDim * 0.50f).coerceIn(0.10f, 0.56f)
+                val scrimBrush = remember(baseScrim, ext.isDark, isLightOverDarkDefault, userDim) {
+                    val topAlpha = when {
+                        isLightOverDarkDefault -> 0.86f
+                        ext.isDark -> (userDim * 0.48f).coerceIn(0.04f, 0.48f)
+                        else -> (userDim * 0.24f).coerceIn(0.04f, 0.30f)
+                    }
+                    val midAlpha = when {
+                        isLightOverDarkDefault -> 0.92f
+                        ext.isDark -> (userDim * 0.65f).coerceIn(0.06f, 0.62f)
+                        else -> (userDim * 0.36f).coerceIn(0.06f, 0.42f)
+                    }
+                    val botAlpha = when {
+                        isLightOverDarkDefault -> 0.96f
+                        ext.isDark -> (userDim * 0.88f).coerceIn(0.10f, 0.78f)
+                        else -> (userDim * 0.50f).coerceIn(0.10f, 0.56f)
+                    }
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to baseScrim.copy(alpha = topAlpha),
+                            0.40f to baseScrim.copy(alpha = midAlpha),
+                            1.0f to baseScrim.copy(alpha = botAlpha)
+                        )
+                    )
                 }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colorStops = arrayOf(
-                                    0.0f to baseScrim.copy(alpha = topAlpha),
-                                    0.40f to baseScrim.copy(alpha = midAlpha),
-                                    1.0f to baseScrim.copy(alpha = botAlpha)
-                                )
-                            )
-                        )
+                        .background(scrimBrush)
                 )
             }
         }

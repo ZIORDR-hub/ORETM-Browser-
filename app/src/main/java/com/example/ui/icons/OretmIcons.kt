@@ -12,7 +12,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -87,7 +89,7 @@ object OretmIcons {
             contentAlignment = Alignment.Center
         ) {
             // Subtle rotating luminous orbital ring around the 3D globe icon
-            Canvas(modifier = Modifier.size(size)) {
+            Canvas(modifier = Modifier.requiredSize(size).aspectRatio(1f)) {
                 if (this.size.width <= 1f || this.size.height <= 1f) return@Canvas
                 val center = Offset(this.size.width / 2f, this.size.height / 2f)
                 val r = (this.size.width * 0.47f).coerceAtLeast(1f)
@@ -153,7 +155,7 @@ object OretmIcons {
         val config = LocalOretmIconConfig.current
         val mono = IconStyleEngine.isOutlineMono(config.style)
         val paletteTint = if (config.palette.isMulticolor) tint else Color(config.palette.primaryHex)
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val sw = (w * 0.14f).coerceAtLeast(1.8.dp.toPx())
@@ -304,59 +306,27 @@ object OretmIcons {
 
     @Composable
     fun Search(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val s = this.size.width
-            val r = s * 0.29f
-            val c = Offset(s * 0.43f, s * 0.43f)
-            val st = strokeStyle()
-            // Subtle inner lens sheen arc for minimalist double-contour craft
-            drawCircle(color = tint.copy(alpha = 0.14f), radius = r * 0.80f, center = c)
-            drawArc(
-                color = tint.copy(alpha = 0.45f),
-                startAngle = 205f,
-                sweepAngle = 70f,
-                useCenter = false,
-                topLeft = Offset(c.x - r * 0.62f, c.y - r * 0.62f),
-                size = Size(r * 1.24f, r * 1.24f),
-                style = Stroke(width = st.width * 0.65f, cap = StrokeCap.Round)
-            )
-            drawCircle(color = tint, radius = r, center = c, style = st)
-            drawLine(
-                color = tint,
-                start = Offset(c.x + r * 0.72f, c.y + r * 0.72f),
-                end = Offset(s * 0.85f, s * 0.85f),
-                strokeWidth = st.width,
-                cap = StrokeCap.Round
-            )
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawCircle(cx = 10.5f, cy = 10.5f, r = 6.7f, color = tint, fillAlpha = 0.14f, strokeWidth = 1.8f)
+            drawArc(left = 6.6f, top = 6.6f, width = 7.8f, height = 7.8f, startAngle = 200f, sweepAngle = 68f, color = Color.White.copy(alpha = 0.45f), strokeWidth = 1.15f)
+            drawLine(15.5f, 15.5f, 20.2f, 20.2f, tint, width = 2.0f)
         }
     }
 
     @Composable
     fun Lock(modifier: Modifier = Modifier, size: Dp = 18.dp, isSecure: Boolean = true, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(w * 0.20f, h * 0.44f),
-                size = Size(w * 0.60f, h * 0.42f),
-                cornerRadius = CornerRadius(w * 0.12f, w * 0.12f),
-                style = stroke
-            )
-            val shacklePath = Path().apply {
-                moveTo(w * 0.32f, h * 0.44f)
-                lineTo(w * 0.32f, h * 0.30f)
-                arcTo(
-                    rect = Rect(w * 0.32f, h * 0.14f, w * 0.68f, h * 0.46f),
-                    startAngleDegrees = 180f,
-                    sweepAngleDegrees = if (isSecure) 180f else 135f,
-                    forceMoveTo = false
-                )
-                if (isSecure) lineTo(w * 0.68f, h * 0.44f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(left = 4.8f, top = 10.6f, width = 14.4f, height = 9.8f, radius = 2.6f, color = tint, fillAlpha = 0.18f, strokeWidth = 1.8f)
+            val shackle = path {
+                m(7.6f, 10.6f)
+                l(7.6f, 7.2f)
+                c(7.6f, 3.8f, 16.4f, 3.8f, 16.4f, if (isSecure) 7.2f else 5.8f)
+                if (isSecure) l(16.4f, 10.6f)
             }
-            drawPath(path = shacklePath, color = tint, style = stroke)
-            drawCircle(color = tint, radius = w * 0.055f, center = Offset(w * 0.5f, h * 0.65f))
+            drawRawPath(shackle, tint, strokeWidth = 1.8f)
+            drawSolidCircle(12f, 15.1f, 1.35f, tint)
+            drawLine(12f, 15.8f, 12f, 17.6f, tint, width = 1.5f)
+            drawGlossDot(8.2f, 13.0f, 0.65f, 0.45f)
         }
     }
 
@@ -368,672 +338,558 @@ object OretmIcons {
         useGradient: Boolean = true
     ) {
         val ext = LocalOretmColors.current
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val path = Path().apply {
-                moveTo(w * 0.50f, h * 0.10f)
-                lineTo(w * 0.84f, h * 0.24f)
-                lineTo(w * 0.84f, h * 0.50f)
-                cubicTo(w * 0.84f, h * 0.72f, w * 0.67f, h * 0.84f, w * 0.50f, h * 0.91f)
-                cubicTo(w * 0.33f, h * 0.84f, w * 0.16f, h * 0.72f, w * 0.16f, h * 0.50f)
-                lineTo(w * 0.16f, h * 0.24f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val outer = path {
+                m(12f, 2.4f)
+                l(20.0f, 5.6f)
+                l(20.0f, 11.4f)
+                c(20.0f, 16.6f, 16.1f, 20.0f, 12f, 21.6f)
+                c(7.9f, 20.0f, 4.0f, 16.6f, 4.0f, 11.4f)
+                l(4.0f, 5.6f)
                 close()
             }
-            val innerPath = Path().apply {
-                moveTo(w * 0.50f, h * 0.21f)
-                lineTo(w * 0.74f, h * 0.31f)
-                lineTo(w * 0.74f, h * 0.49f)
-                cubicTo(w * 0.74f, h * 0.65f, w * 0.62f, h * 0.75f, w * 0.50f, h * 0.80f)
-                cubicTo(w * 0.38f, h * 0.75f, w * 0.26f, h * 0.65f, w * 0.26f, h * 0.49f)
-                lineTo(w * 0.26f, h * 0.31f)
+            val inner = path {
+                m(12f, 5.2f)
+                l(17.5f, 7.4f)
+                l(17.5f, 11.3f)
+                c(17.5f, 15.0f, 14.8f, 17.6f, 12f, 18.8f)
+                c(9.2f, 17.6f, 6.5f, 15.0f, 6.5f, 11.3f)
+                l(6.5f, 7.4f)
                 close()
             }
-            val check = Path().apply {
-                moveTo(w * 0.37f, h * 0.51f)
-                lineTo(w * 0.46f, h * 0.60f)
-                lineTo(w * 0.64f, h * 0.41f)
+            val check = path {
+                m(8.8f, 12.2f)
+                l(11.1f, 14.5f)
+                l(15.5f, 9.7f)
             }
-            val st = strokeStyle()
-            val innerStroke = Stroke(width = st.width * 0.55f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            drawFilledPath(inner, softFill(tint, topAlpha = 0.22f, bottomAlpha = 0.06f))
             if (useGradient) {
                 val brush = Brush.linearGradient(listOf(tint, ext.gradientEnd))
-                drawPath(path = innerPath, color = tint.copy(alpha = 0.12f))
-                drawPath(path = innerPath, color = tint.copy(alpha = 0.38f), style = innerStroke)
-                drawPath(path = path, brush = brush, style = st)
-                drawPath(path = check, brush = brush, style = st)
+                drawFilledPath(outer, brush = Brush.verticalGradient(listOf(tint.copy(alpha = 0.14f), ext.gradientEnd.copy(alpha = 0.04f))))
+                drawRawPath(inner, tint.copy(alpha = 0.34f), strokeWidth = 1.0f)
+                drawRawPath(outer, tint, strokeWidth = 1.8f)
+                drawRawPath(check, tint, strokeWidth = 1.95f)
             } else {
-                drawPath(path = innerPath, color = tint.copy(alpha = 0.12f))
-                drawPath(path = innerPath, color = tint.copy(alpha = 0.38f), style = innerStroke)
-                drawPath(path = path, color = tint, style = st)
-                drawPath(path = check, color = tint, style = st)
+                drawRawPath(inner, tint.copy(alpha = 0.34f), strokeWidth = 1.0f)
+                drawRawPath(outer, tint, strokeWidth = 1.8f)
+                drawRawPath(check, tint, strokeWidth = 1.95f)
             }
+            drawGlossDot(9.5f, 7.8f, 0.7f, 0.45f)
         }
     }
 
     @Composable
     fun BrushCustomize(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.primary) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            val handle = Path().apply {
-                moveTo(w * 0.78f, h * 0.14f)
-                lineTo(w * 0.46f, h * 0.50f)
-                lineTo(w * 0.54f, h * 0.58f)
-                lineTo(w * 0.86f, h * 0.22f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val handle = path {
+                m(18.6f, 3.6f)
+                c(19.6f, 2.7f, 21.3f, 4.4f, 20.4f, 5.4f)
+                l(12.2f, 14.4f)
+                l(9.6f, 11.8f)
                 close()
             }
-            drawPath(handle, tint.copy(alpha = 0.28f))
-            drawPath(handle, tint, style = stroke)
-            val tip = Path().apply {
-                moveTo(w * 0.44f, h * 0.52f)
-                cubicTo(w * 0.26f, h * 0.52f, w * 0.22f, h * 0.72f, w * 0.14f, h * 0.84f)
-                cubicTo(w * 0.30f, h * 0.84f, w * 0.48f, h * 0.76f, w * 0.52f, h * 0.58f)
+            drawLayeredPath(handle, tint, fillAlpha = 0.24f, strokeWidth = 1.8f)
+            val tip = path {
+                m(9.8f, 12.2f)
+                c(6.2f, 12.2f, 5.6f, 16.4f, 3.5f, 19.6f)
+                c(7.2f, 19.9f, 11.8f, 18.2f, 11.8f, 14.2f)
                 close()
             }
-            drawPath(tip, Brush.linearGradient(listOf(tint, tint.copy(alpha = 0.42f))))
-            drawPath(tip, tint, style = stroke)
-            drawCircle(Color.White.copy(alpha = 0.60f), radius = w * 0.045f, center = Offset(w * 0.74f, h * 0.26f))
+            drawLayeredPath(tip, tint, fillAlpha = 0.32f, strokeWidth = 1.8f)
+            drawGlossDot(17.4f, 6.2f, 0.65f, 0.55f)
         }
     }
 
     @Composable
     fun QrCode(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            val r = CornerRadius(3.dp.toPx())
-            drawRoundRect(tint.copy(alpha = 0.20f), Offset(w * 0.15f, h * 0.15f), Size(w * 0.28f, h * 0.28f), r)
-            drawRoundRect(tint.copy(alpha = 0.20f), Offset(w * 0.57f, h * 0.15f), Size(w * 0.28f, h * 0.28f), r)
-            drawRoundRect(tint.copy(alpha = 0.20f), Offset(w * 0.15f, h * 0.57f), Size(w * 0.28f, h * 0.28f), r)
-            drawRoundRect(tint, Offset(w * 0.15f, h * 0.15f), Size(w * 0.28f, h * 0.28f), r, stroke)
-            drawRoundRect(tint, Offset(w * 0.57f, h * 0.15f), Size(w * 0.28f, h * 0.28f), r, stroke)
-            drawRoundRect(tint, Offset(w * 0.15f, h * 0.57f), Size(w * 0.28f, h * 0.28f), r, stroke)
-            drawCircle(tint, w * 0.048f, Offset(w * 0.29f, h * 0.29f))
-            drawCircle(tint, w * 0.048f, Offset(w * 0.71f, h * 0.29f))
-            drawCircle(tint, w * 0.048f, Offset(w * 0.29f, h * 0.71f))
-            drawRoundRect(tint, Offset(w * 0.58f, h * 0.58f), Size(w * 0.12f, h * 0.12f), CornerRadius(1.5.dp.toPx()))
-            drawRoundRect(tint, Offset(w * 0.73f, h * 0.73f), Size(w * 0.12f, h * 0.12f), CornerRadius(1.5.dp.toPx()))
-            drawRoundRect(tint.copy(alpha = 0.6f), Offset(w * 0.73f, h * 0.58f), Size(w * 0.11f, h * 0.11f), CornerRadius(1.5.dp.toPx()))
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(3.4f, 3.4f, 6.8f, 6.8f, 1.8f, tint, fillAlpha = 0.16f, strokeWidth = 1.8f)
+            drawRoundRect(13.8f, 3.4f, 6.8f, 6.8f, 1.8f, tint, fillAlpha = 0.16f, strokeWidth = 1.8f)
+            drawRoundRect(3.4f, 13.8f, 6.8f, 6.8f, 1.8f, tint, fillAlpha = 0.16f, strokeWidth = 1.8f)
+            drawSolidCircle(6.8f, 6.8f, 1.25f, tint)
+            drawSolidCircle(17.2f, 6.8f, 1.25f, tint)
+            drawSolidCircle(6.8f, 17.2f, 1.25f, tint)
+            drawSolidRoundRect(13.8f, 13.8f, 2.8f, 2.8f, 0.7f, tint)
+            drawSolidRoundRect(17.8f, 17.8f, 2.8f, 2.8f, 0.7f, tint)
+            drawSolidRoundRect(17.8f, 13.8f, 2.8f, 2.8f, 0.7f, tint.copy(alpha = 0.62f))
+            drawSolidRoundRect(13.8f, 17.8f, 2.8f, 2.8f, 0.7f, tint.copy(alpha = 0.45f))
         }
     }
 
     @Composable
     fun Share(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            val pLeft = Offset(w * 0.24f, h * 0.50f)
-            val pTop = Offset(w * 0.74f, h * 0.24f)
-            val pBottom = Offset(w * 0.74f, h * 0.76f)
-            drawLine(tint, pLeft, pTop, stroke.width, StrokeCap.Round)
-            drawLine(tint, pLeft, pBottom, stroke.width, StrokeCap.Round)
-            listOf(pLeft, pTop, pBottom).forEach { center ->
-                drawCircle(tint.copy(alpha = 0.30f), radius = w * 0.12f, center = center)
-                drawCircle(tint, radius = w * 0.105f, center = center, style = stroke)
-                drawCircle(Color.White.copy(alpha = 0.45f), radius = w * 0.032f, center = Offset(center.x - w * 0.03f, center.y - h * 0.03f))
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawLine(8.0f, 10.6f, 15.6f, 6.4f, tint, width = 1.8f)
+            drawLine(8.0f, 13.4f, 15.6f, 17.6f, tint, width = 1.8f)
+            listOf(5.8f to 12.0f, 17.8f to 5.4f, 17.8f to 18.6f).forEach { (cx, cy) ->
+                drawCircle(cx, cy, 2.6f, tint, fillAlpha = 0.22f, strokeWidth = 1.8f)
+                drawGlossDot(cx - 0.8f, cy - 0.8f, 0.6f, 0.5f)
             }
         }
     }
 
     @Composable
     fun FindInPage(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            drawRoundRect(tint.copy(alpha = 0.16f), Offset(w * 0.18f, h * 0.14f), Size(w * 0.58f, h * 0.72f), CornerRadius(4.dp.toPx()))
-            drawRoundRect(tint, Offset(w * 0.18f, h * 0.14f), Size(w * 0.58f, h * 0.72f), CornerRadius(4.dp.toPx()), stroke)
-            drawLine(tint.copy(alpha = 0.75f), Offset(w * 0.30f, h * 0.32f), Offset(w * 0.60f, h * 0.32f), stroke.width, StrokeCap.Round)
-            drawCircle(tint.copy(alpha = 0.25f), radius = w * 0.15f, center = Offset(w * 0.58f, h * 0.60f))
-            drawCircle(tint, radius = w * 0.15f, center = Offset(w * 0.58f, h * 0.60f), style = stroke)
-            drawLine(tint, Offset(w * 0.69f, h * 0.71f), Offset(w * 0.85f, h * 0.87f), stroke.width * 1.1f, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val doc = path {
+                m(6.2f, 3.0f)
+                l(13.8f, 3.0f)
+                l(18.0f, 7.2f)
+                l(18.0f, 19.2f)
+                q(18.0f, 21.0f, 16.2f, 21.0f)
+                l(6.2f, 21.0f)
+                q(4.4f, 21.0f, 4.4f, 19.2f)
+                l(4.4f, 4.8f)
+                q(4.4f, 3.0f, 6.2f, 3.0f)
+                close()
+            }
+            drawLayeredPath(doc, tint, fillAlpha = 0.14f, strokeWidth = 1.8f)
+            drawLine(7.6f, 8.2f, 13.2f, 8.2f, tint.copy(alpha = 0.72f), width = 1.55f)
+            drawCircle(13.4f, 14.2f, 3.2f, tint, fillAlpha = 0.22f, strokeWidth = 1.75f)
+            drawLine(15.8f, 16.6f, 18.9f, 19.7f, tint, width = 1.9f)
         }
     }
 
     @Composable
     fun Wallpaper(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.primary) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            drawRoundRect(tint, Offset(w * 0.14f, h * 0.18f), Size(w * 0.72f, h * 0.64f), CornerRadius(4.dp.toPx()), stroke)
-            drawCircle(tint, radius = w * 0.06f, center = Offset(w * 0.34f, h * 0.38f), style = stroke)
-            val hill = Path().apply {
-                moveTo(w * 0.16f, h * 0.72f)
-                lineTo(w * 0.44f, h * 0.48f)
-                lineTo(w * 0.60f, h * 0.62f)
-                lineTo(w * 0.72f, h * 0.52f)
-                lineTo(w * 0.84f, h * 0.72f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(3.2f, 4.4f, 17.6f, 15.2f, 3.0f, tint, fillAlpha = 0.12f, strokeWidth = 1.8f)
+            drawSolidCircle(8.4f, 9.2f, 1.6f, tint)
+            val hill = path {
+                m(4.0f, 17.2f)
+                l(9.8f, 11.4f)
+                l(13.6f, 15.0f)
+                l(16.6f, 12.2f)
+                l(20.0f, 16.8f)
             }
-            drawPath(hill, tint, style = stroke)
+            drawRawPath(hill, tint, strokeWidth = 1.8f)
+            drawGlossDot(6.2f, 6.8f, 0.6f, 0.45f)
         }
     }
 
     @Composable
     fun Incognito(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            val hat = Path().apply {
-                moveTo(w * 0.26f, h * 0.45f)
-                lineTo(w * 0.35f, h * 0.18f)
-                lineTo(w * 0.50f, h * 0.22f)
-                lineTo(w * 0.65f, h * 0.18f)
-                lineTo(w * 0.74f, h * 0.45f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val hat = path {
+                m(6.2f, 10.6f)
+                l(8.4f, 4.4f)
+                l(12.0f, 5.6f)
+                l(15.6f, 4.4f)
+                l(17.8f, 10.6f)
+                close()
             }
-            drawPath(path = hat, color = tint, style = stroke)
-            drawLine(tint, Offset(w * 0.12f, h * 0.45f), Offset(w * 0.88f, h * 0.45f), stroke.width, StrokeCap.Round)
-            val r = w * 0.135f
-            drawCircle(color = tint, radius = r, center = Offset(w * 0.32f, h * 0.70f), style = stroke)
-            drawCircle(color = tint, radius = r, center = Offset(w * 0.68f, h * 0.70f), style = stroke)
-            drawLine(tint, Offset(w * 0.455f, h * 0.68f), Offset(w * 0.545f, h * 0.68f), stroke.width, StrokeCap.Round)
+            drawLayeredPath(hat, tint, fillAlpha = 0.20f, strokeWidth = 1.8f)
+            drawLine(2.8f, 10.8f, 21.2f, 10.8f, tint, width = 1.85f)
+            drawCircle(7.8f, 16.6f, 3.1f, tint, fillAlpha = 0.16f, strokeWidth = 1.8f)
+            drawCircle(16.2f, 16.6f, 3.1f, tint, fillAlpha = 0.16f, strokeWidth = 1.8f)
+            drawLine(10.9f, 16.2f, 13.1f, 16.2f, tint, width = 1.8f)
         }
     }
 
     @Composable
     fun ArrowBack(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val path = Path().apply {
-                moveTo(w * 0.64f, h * 0.20f)
-                lineTo(w * 0.32f, h * 0.50f)
-                lineTo(w * 0.64f, h * 0.80f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val p = path {
+                m(15.0f, 5.0f)
+                l(8.0f, 12.0f)
+                l(15.0f, 19.0f)
             }
-            drawPath(path = path, color = tint, style = strokeStyle())
+            drawRawPath(p, tint, strokeWidth = 1.9f)
         }
     }
 
     @Composable
     fun ArrowForward(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val path = Path().apply {
-                moveTo(w * 0.36f, h * 0.20f)
-                lineTo(w * 0.68f, h * 0.50f)
-                lineTo(w * 0.36f, h * 0.80f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val p = path {
+                m(9.0f, 5.0f)
+                l(16.0f, 12.0f)
+                l(9.0f, 19.0f)
             }
-            drawPath(path = path, color = tint, style = strokeStyle())
+            drawRawPath(p, tint, strokeWidth = 1.9f)
         }
     }
 
     @Composable
     fun ChevronDown(modifier: Modifier = Modifier, size: Dp = 14.dp, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val path = Path().apply {
-                moveTo(w * 0.22f, h * 0.36f)
-                lineTo(w * 0.50f, h * 0.66f)
-                lineTo(w * 0.78f, h * 0.36f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val p = path {
+                m(6.0f, 9.2f)
+                l(12.0f, 15.2f)
+                l(18.0f, 9.2f)
             }
-            drawPath(path = path, color = tint, style = strokeStyle())
+            drawRawPath(p, tint, strokeWidth = 1.95f)
         }
     }
 
     @Composable
     fun Home(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val st = strokeStyle()
-            val path = Path().apply {
-                moveTo(w * 0.16f, h * 0.44f)
-                lineTo(w * 0.50f, h * 0.16f)
-                lineTo(w * 0.84f, h * 0.44f)
-                lineTo(w * 0.84f, h * 0.82f)
-                quadraticTo(w * 0.84f, h * 0.86f, w * 0.78f, h * 0.86f)
-                lineTo(w * 0.22f, h * 0.86f)
-                quadraticTo(w * 0.16f, h * 0.86f, w * 0.16f, h * 0.82f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val house = path {
+                m(3.8f, 10.6f)
+                l(12.0f, 3.6f)
+                l(20.2f, 10.6f)
+                l(20.2f, 18.6f)
+                q(20.2f, 20.4f, 18.4f, 20.4f)
+                l(5.6f, 20.4f)
+                q(3.8f, 20.4f, 3.8f, 18.6f)
                 close()
             }
-            // Subtle inner roof ridge accent + arched doorway
-            val ridge = Path().apply {
-                moveTo(w * 0.27f, h * 0.45f)
-                lineTo(w * 0.50f, h * 0.26f)
-                lineTo(w * 0.73f, h * 0.45f)
+            drawLayeredPath(house, tint, fillAlpha = 0.14f, strokeWidth = 1.8f)
+            val door = path {
+                m(9.6f, 20.4f)
+                l(9.6f, 14.6f)
+                q(12.0f, 12.4f, 14.4f, 14.6f)
+                l(14.4f, 20.4f)
             }
-            val door = Path().apply {
-                moveTo(w * 0.41f, h * 0.86f)
-                lineTo(w * 0.41f, h * 0.64f)
-                quadraticTo(w * 0.50f, h * 0.55f, w * 0.59f, h * 0.64f)
-                lineTo(w * 0.59f, h * 0.86f)
-            }
-            drawPath(path = path, color = tint.copy(alpha = 0.08f))
-            drawPath(path = path, color = tint, style = st)
-            drawPath(path = ridge, color = tint.copy(alpha = 0.35f), style = Stroke(width = st.width * 0.6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawPath(path = door, color = tint, style = Stroke(width = st.width * 0.85f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawRawPath(door, tint, strokeWidth = 1.7f)
+            drawLine(7.4f, 9.6f, 12.0f, 5.8f, Color.White.copy(alpha = 0.35f), width = 1.0f)
         }
     }
 
     @Composable
     fun MenuDots(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val r = 2.0.dp.toPx()
-            listOf(0.22f, 0.50f, 0.78f).forEach { yf ->
-                drawCircle(tint.copy(alpha = 0.22f), r * 1.45f, Offset(w * 0.5f, h * yf))
-                drawCircle(tint, r, Offset(w * 0.5f, h * yf))
-                drawCircle(Color.White.copy(alpha = 0.45f), r * 0.36f, Offset(w * 0.47f, h * yf - r * 0.32f))
+        Vector24Canvas(size = size, modifier = modifier) {
+            listOf(5.8f, 12.0f, 18.2f).forEach { cy ->
+                drawSolidCircle(12.0f, cy, 1.85f, tint)
+                drawGlossDot(11.55f, cy - 0.55f, 0.48f, 0.38f)
             }
         }
     }
 
     @Composable
     fun Refresh(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val r = w * 0.33f
-            val st = strokeStyle()
-            drawCircle(tint.copy(alpha = 0.10f), r * 0.92f, Offset(w * 0.5f, h * 0.5f))
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawCircle(12f, 12f, 7.6f, tint, fillAlpha = 0.08f, strokeWidth = 0f)
             drawArc(
-                color = tint.copy(alpha = 0.35f),
-                startAngle = 30f,
-                sweepAngle = 215f,
-                useCenter = false,
-                topLeft = Offset(w * 0.5f - r * 0.68f, h * 0.5f - r * 0.68f),
-                size = Size(r * 1.36f, r * 1.36f),
-                style = Stroke(width = st.width * 0.6f, cap = StrokeCap.Round)
-            )
-            drawArc(
+                left = 4.4f,
+                top = 4.4f,
+                width = 15.2f,
+                height = 15.2f,
+                startAngle = -38f,
+                sweepAngle = 290f,
                 color = tint,
-                startAngle = -52f,
-                sweepAngle = 295f,
-                useCenter = false,
-                topLeft = Offset(w * 0.5f - r, h * 0.5f - r),
-                size = Size(r * 2, r * 2),
-                style = Stroke(width = st.width * 1.08f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                strokeWidth = 1.85f
             )
-            val arrow = Path().apply {
-                moveTo(w * 0.72f, h * 0.13f)
-                lineTo(w * 0.85f, h * 0.34f)
-                lineTo(w * 0.60f, h * 0.36f)
-                close()
+            val arrow = path {
+                m(15.6f, 3.8f)
+                l(19.2f, 4.4f)
+                l(18.6f, 8.2f)
             }
-            drawPath(path = arrow, color = tint)
+            drawRawPath(arrow, tint, strokeWidth = 1.85f)
         }
     }
 
     @Composable
     fun Close(modifier: Modifier = Modifier, size: Dp = 18.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = (STROKE_DP + 0.2f).dp.toPx()
-            drawLine(tint, Offset(w * 0.24f, h * 0.24f), Offset(w * 0.76f, h * 0.76f), s, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.76f, h * 0.24f), Offset(w * 0.24f, h * 0.76f), s, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawLine(6.0f, 6.0f, 18.0f, 18.0f, tint, width = 1.95f)
+            drawLine(18.0f, 6.0f, 6.0f, 18.0f, tint, width = 1.95f)
         }
     }
 
     @Composable
     fun Plus(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val s = (STROKE_DP + 0.3f).dp.toPx()
-            drawCircle(tint.copy(alpha = 0.14f), w * 0.40f, Offset(w * 0.5f, h * 0.5f))
-            drawLine(tint, Offset(w * 0.5f, h * 0.22f), Offset(w * 0.5f, h * 0.78f), s, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.22f, h * 0.5f), Offset(w * 0.78f, h * 0.5f), s, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawCircle(12f, 12f, 9.0f, tint, fillAlpha = 0.12f, strokeWidth = 0f)
+            drawLine(12.0f, 5.8f, 12.0f, 18.2f, tint, width = 1.95f)
+            drawLine(5.8f, 12.0f, 18.2f, 12.0f, tint, width = 1.95f)
         }
     }
 
     @Composable
     fun Mic(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            // Volumetric filled mic capsule with top specular gloss
-            drawRoundRect(
-                brush = Brush.verticalGradient(listOf(tint, tint.copy(alpha = 0.72f))),
-                topLeft = Offset(w * 0.36f, h * 0.13f),
-                size = Size(w * 0.28f, h * 0.46f),
-                cornerRadius = CornerRadius(w * 0.14f, w * 0.14f)
-            )
-            drawRoundRect(
-                color = Color.White.copy(alpha = 0.42f),
-                topLeft = Offset(w * 0.41f, h * 0.18f),
-                size = Size(w * 0.08f, h * 0.24f),
-                cornerRadius = CornerRadius(w * 0.04f, w * 0.04f)
-            )
-            drawArc(
-                color = tint,
-                startAngle = 0f,
-                sweepAngle = 180f,
-                useCenter = false,
-                topLeft = Offset(w * 0.24f, h * 0.29f),
-                size = Size(w * 0.52f, h * 0.43f),
-                style = stroke
-            )
-            drawLine(tint, Offset(w * 0.50f, h * 0.72f), Offset(w * 0.50f, h * 0.87f), stroke.width * 1.1f, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.34f, h * 0.87f), Offset(w * 0.66f, h * 0.87f), stroke.width * 1.1f, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawSolidRoundRect(8.8f, 3.2f, 6.4f, 10.6f, 3.2f, Brush.verticalGradient(listOf(tint, tint.copy(alpha = 0.78f))))
+            drawSolidRoundRect(10.0f, 4.6f, 1.8f, 4.8f, 0.9f, Color.White.copy(alpha = 0.42f))
+            drawArc(left = 5.6f, top = 7.0f, width = 12.8f, height = 10.4f, startAngle = 0f, sweepAngle = 180f, color = tint, strokeWidth = 1.8f)
+            drawLine(12.0f, 17.4f, 12.0f, 20.8f, tint, width = 1.85f)
+            drawLine(8.4f, 20.8f, 15.6f, 20.8f, tint, width = 1.85f)
         }
     }
 
     @Composable
     fun Bookmark(modifier: Modifier = Modifier, size: Dp = 20.dp, filled: Boolean = false, tint: Color = MaterialTheme.colorScheme.primary) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val path = Path().apply {
-                moveTo(w * 0.26f, h * 0.15f)
-                lineTo(w * 0.74f, h * 0.15f)
-                lineTo(w * 0.74f, h * 0.86f)
-                lineTo(w * 0.50f, h * 0.67f)
-                lineTo(w * 0.26f, h * 0.86f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val mark = path {
+                m(6.4f, 4.8f)
+                q(6.4f, 3.4f, 7.8f, 3.4f)
+                l(16.2f, 3.4f)
+                q(17.6f, 3.4f, 17.6f, 4.8f)
+                l(17.6f, 20.4f)
+                l(12.0f, 16.2f)
+                l(6.4f, 20.4f)
                 close()
             }
             if (filled) {
-                drawPath(path, Brush.verticalGradient(listOf(tint, tint.copy(alpha = 0.75f))))
+                drawFilledPath(mark, Brush.verticalGradient(listOf(tint, tint.copy(alpha = 0.76f))))
             } else {
-                drawPath(path, tint.copy(alpha = 0.20f))
+                drawFilledPath(mark, softFill(tint, topAlpha = 0.22f, bottomAlpha = 0.06f))
             }
-            drawPath(path = path, color = tint, style = strokeStyle())
-            drawLine(Color.White.copy(alpha = 0.45f), Offset(w * 0.34f, h * 0.22f), Offset(w * 0.66f, h * 0.22f), 1.dp.toPx(), StrokeCap.Round)
+            drawRawPath(mark, tint, strokeWidth = 1.8f)
+            drawLine(8.6f, 5.6f, 15.4f, 5.6f, Color.White.copy(alpha = 0.42f), width = 1.0f)
         }
     }
 
     @Composable
     fun History(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val r = w * 0.34f
-            val st = strokeStyle()
-            drawCircle(color = tint.copy(alpha = 0.10f), radius = r * 0.76f, center = Offset(w * 0.5f, h * 0.5f))
-            drawCircle(
-                color = tint.copy(alpha = 0.32f),
-                radius = r * 0.76f,
-                center = Offset(w * 0.5f, h * 0.5f),
-                style = Stroke(width = st.width * 0.5f)
-            )
-            drawArc(
-                color = tint,
-                startAngle = -140f,
-                sweepAngle = 295f,
-                useCenter = false,
-                topLeft = Offset(w * 0.5f - r, h * 0.5f - r),
-                size = Size(r * 2, r * 2),
-                style = st
-            )
-            val arrow = Path().apply {
-                moveTo(w * 0.15f, h * 0.24f)
-                lineTo(w * 0.18f, h * 0.42f)
-                lineTo(w * 0.35f, h * 0.38f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawCircle(12f, 12f, 7.8f, tint, fillAlpha = 0.09f, strokeWidth = 0f)
+            drawArc(left = 4.0f, top = 4.0f, width = 16.0f, height = 16.0f, startAngle = -142f, sweepAngle = 300f, color = tint, strokeWidth = 1.8f)
+            val arrow = path {
+                m(3.4f, 5.8f)
+                l(3.8f, 9.8f)
+                l(7.8f, 9.2f)
             }
-            drawPath(path = arrow, color = tint, style = st)
-            drawLine(tint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.50f, h * 0.31f), st.width * 0.9f, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.64f, h * 0.58f), st.width * 0.9f, StrokeCap.Round)
-            drawCircle(tint, radius = w * 0.045f, center = Offset(w * 0.50f, h * 0.50f))
+            drawRawPath(arrow, tint, strokeWidth = 1.8f)
+            drawLine(12.0f, 12.0f, 12.0f, 7.4f, tint, width = 1.8f)
+            drawLine(12.0f, 12.0f, 15.4f, 14.0f, tint, width = 1.8f)
+            drawSolidCircle(12.0f, 12.0f, 1.0f, tint)
         }
     }
 
     @Composable
     fun Download(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val st = strokeStyle()
-            drawRoundRect(
-                color = tint.copy(alpha = 0.14f),
-                topLeft = Offset(w * 0.23f, h * 0.72f),
-                size = Size(w * 0.54f, h * 0.11f),
-                cornerRadius = CornerRadius(2.dp.toPx())
-            )
-            drawLine(tint.copy(alpha = 0.35f), Offset(w * 0.50f, h * 0.14f), Offset(w * 0.50f, h * 0.26f), st.width * 0.6f, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.50f, h * 0.20f), Offset(w * 0.50f, h * 0.64f), st.width, StrokeCap.Round)
-            val arrow = Path().apply {
-                moveTo(w * 0.33f, h * 0.48f)
-                lineTo(w * 0.50f, h * 0.66f)
-                lineTo(w * 0.67f, h * 0.48f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawSolidRoundRect(5.2f, 16.6f, 13.6f, 3.0f, 1.4f, tint.copy(alpha = 0.14f))
+            drawLine(12.0f, 4.0f, 12.0f, 14.8f, tint, width = 1.85f)
+            val arrow = path {
+                m(7.6f, 10.6f)
+                l(12.0f, 15.0f)
+                l(16.4f, 10.6f)
             }
-            drawPath(path = arrow, color = tint, style = st)
-            val tray = Path().apply {
-                moveTo(w * 0.20f, h * 0.68f)
-                lineTo(w * 0.20f, h * 0.80f)
-                quadraticTo(w * 0.20f, h * 0.85f, w * 0.26f, h * 0.85f)
-                lineTo(w * 0.74f, h * 0.85f)
-                quadraticTo(w * 0.80f, h * 0.85f, w * 0.80f, h * 0.80f)
-                lineTo(w * 0.80f, h * 0.68f)
+            drawRawPath(arrow, tint, strokeWidth = 1.85f)
+            val tray = path {
+                m(4.8f, 15.8f)
+                l(4.8f, 18.6f)
+                q(4.8f, 20.2f, 6.4f, 20.2f)
+                l(17.6f, 20.2f)
+                q(19.2f, 20.2f, 19.2f, 18.6f)
+                l(19.2f, 15.8f)
             }
-            drawPath(path = tray, color = tint, style = st)
+            drawRawPath(tray, tint, strokeWidth = 1.8f)
         }
     }
 
     @Composable
     fun ReaderMode(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            drawRoundRect(
-                brush = Brush.verticalGradient(listOf(tint.copy(alpha = 0.28f), tint.copy(alpha = 0.10f))),
-                topLeft = Offset(w * 0.18f, h * 0.14f),
-                size = Size(w * 0.64f, h * 0.72f),
-                cornerRadius = CornerRadius(w * 0.10f, w * 0.10f)
-            )
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(w * 0.18f, h * 0.14f),
-                size = Size(w * 0.64f, h * 0.72f),
-                cornerRadius = CornerRadius(w * 0.10f, w * 0.10f),
-                style = stroke
-            )
-            drawLine(tint, Offset(w * 0.31f, h * 0.34f), Offset(w * 0.69f, h * 0.34f), stroke.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.31f, h * 0.50f), Offset(w * 0.69f, h * 0.50f), stroke.width, StrokeCap.Round)
-            drawLine(tint.copy(alpha = 0.8f), Offset(w * 0.31f, h * 0.66f), Offset(w * 0.55f, h * 0.66f), stroke.width, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(4.4f, 3.4f, 15.2f, 17.2f, 2.8f, tint, fillAlpha = 0.14f, strokeWidth = 1.8f)
+            drawLine(7.6f, 8.2f, 16.4f, 8.2f, tint, width = 1.75f)
+            drawLine(7.6f, 12.0f, 16.4f, 12.0f, tint, width = 1.75f)
+            drawLine(7.6f, 15.8f, 13.0f, 15.8f, tint.copy(alpha = 0.78f), width = 1.75f)
         }
     }
 
     @Composable
     fun Settings(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val center = Offset(w / 2f, h / 2f)
-            val stroke = strokeStyle()
-            val outerR = w * 0.31f
-            drawCircle(
-                brush = Brush.radialGradient(listOf(tint.copy(alpha = 0.34f), tint.copy(alpha = 0.08f)), center, outerR),
-                radius = outerR,
-                center = center
-            )
-            drawCircle(color = tint, radius = w * 0.13f, center = center, style = stroke)
-            drawCircle(color = tint, radius = outerR, center = center, style = stroke)
-            for (angle in 0 until 360 step 45) {
-                val rad = Math.toRadians(angle.toDouble())
-                val start = Offset(
-                    center.x + (outerR * 0.96f * kotlin.math.cos(rad)).toFloat(),
-                    center.y + (outerR * 0.96f * kotlin.math.sin(rad)).toFloat()
-                )
-                val end = Offset(
-                    center.x + (w * 0.44f * kotlin.math.cos(rad)).toFloat(),
-                    center.y + (w * 0.44f * kotlin.math.sin(rad)).toFloat()
-                )
-                drawLine(tint, start, end, stroke.width * 1.15f, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            // Precision 8-tooth rounded gear silhouette
+            val gear = path {
+                val outerR = 9.2f
+                val innerR = 6.9f
+                val teeth = 8
+                for (i in 0 until teeth) {
+                    val base = i * 45.0 - 90.0
+                    val pAngles = listOf(
+                        base - 14.0 to innerR,
+                        base - 9.0 to outerR,
+                        base + 9.0 to outerR,
+                        base + 14.0 to innerR
+                    )
+                    pAngles.forEachIndexed { idx, (deg, r) ->
+                        val rad = Math.toRadians(deg)
+                        val px = 12f + (r * kotlin.math.cos(rad)).toFloat()
+                        val py = 12f + (r * kotlin.math.sin(rad)).toFloat()
+                        if (i == 0 && idx == 0) m(px, py) else l(px, py)
+                    }
+                }
+                close()
             }
-            drawCircle(Color.White.copy(alpha = 0.5f), radius = w * 0.045f, center = Offset(center.x - w * 0.03f, center.y - h * 0.03f))
+            drawLayeredPath(gear, tint, fillAlpha = 0.18f, strokeWidth = 1.75f)
+            drawCircle(12f, 12f, 3.0f, tint, fillAlpha = 0.10f, strokeWidth = 1.8f)
+            drawGlossDot(9.4f, 9.0f, 0.65f, 0.48f)
         }
     }
 
     @Composable
     fun Palette(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.primary) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            drawCircle(color = tint, radius = w * 0.36f, center = Offset(w * 0.5f, h * 0.5f), style = stroke)
-            drawCircle(color = tint, radius = w * 0.06f, center = Offset(w * 0.36f, h * 0.42f))
-            drawCircle(color = tint, radius = w * 0.06f, center = Offset(w * 0.52f, h * 0.33f))
-            drawCircle(color = tint, radius = w * 0.06f, center = Offset(w * 0.65f, h * 0.48f))
-            drawCircle(color = tint, radius = w * 0.07f, center = Offset(w * 0.48f, h * 0.66f), style = stroke)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val body = path {
+                m(12f, 3.2f)
+                c(7.0f, 3.2f, 3.2f, 7.0f, 3.2f, 12f)
+                c(3.2f, 17.0f, 7.2f, 20.8f, 12.2f, 20.8f)
+                c(13.8f, 20.8f, 14.8f, 19.6f, 14.8f, 18.2f)
+                c(14.8f, 17.4f, 14.4f, 16.8f, 14.4f, 16.0f)
+                c(14.4f, 14.8f, 15.4f, 14.0f, 16.8f, 14.0f)
+                l(18.0f, 14.0f)
+                c(19.8f, 14.0f, 20.8f, 12.6f, 20.8f, 10.6f)
+                c(20.8f, 6.4f, 16.8f, 3.2f, 12f, 3.2f)
+                close()
+            }
+            drawLayeredPath(body, tint, fillAlpha = 0.16f, strokeWidth = 1.8f)
+            drawSolidCircle(8.0f, 11.4f, 1.35f, tint)
+            drawSolidCircle(10.6f, 7.8f, 1.35f, tint)
+            drawSolidCircle(15.2f, 8.6f, 1.35f, tint)
+            drawSolidCircle(17.2f, 11.6f, 1.1f, tint.copy(alpha = 0.7f))
         }
     }
 
     @Composable
     fun TextScale(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            val bigA = Path().apply {
-                moveTo(w * 0.14f, h * 0.78f)
-                lineTo(w * 0.35f, h * 0.22f)
-                lineTo(w * 0.56f, h * 0.78f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val bigA = path {
+                m(3.4f, 18.8f)
+                l(8.4f, 5.2f)
+                l(13.4f, 18.8f)
             }
-            drawPath(bigA, tint, style = stroke)
-            drawLine(tint, Offset(w * 0.22f, h * 0.60f), Offset(w * 0.48f, h * 0.60f), stroke.width, StrokeCap.Round)
-            val smallA = Path().apply {
-                moveTo(w * 0.60f, h * 0.78f)
-                lineTo(w * 0.73f, h * 0.44f)
-                lineTo(w * 0.86f, h * 0.78f)
+            drawRawPath(bigA, tint, strokeWidth = 1.85f)
+            drawLine(5.4f, 14.4f, 11.4f, 14.4f, tint, width = 1.8f)
+            val smallA = path {
+                m(14.4f, 18.8f)
+                l(17.5f, 10.4f)
+                l(20.6f, 18.8f)
             }
-            drawPath(smallA, tint, style = stroke)
-            drawLine(tint, Offset(w * 0.65f, h * 0.66f), Offset(w * 0.81f, h * 0.66f), stroke.width, StrokeCap.Round)
+            drawRawPath(smallA, tint, strokeWidth = 1.85f)
+            drawLine(15.7f, 15.8f, 19.3f, 15.8f, tint, width = 1.75f)
         }
     }
 
     @Composable
     fun DarkMoon(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val path = Path().apply {
-                moveTo(w * 0.68f, h * 0.20f)
-                cubicTo(w * 0.36f, h * 0.20f, w * 0.20f, h * 0.45f, w * 0.32f, h * 0.70f)
-                cubicTo(w * 0.44f, h * 0.86f, w * 0.72f, h * 0.84f, w * 0.82f, h * 0.64f)
-                cubicTo(w * 0.60f, h * 0.66f, w * 0.50f, h * 0.40f, w * 0.68f, h * 0.20f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val moon = path {
+                m(15.8f, 3.8f)
+                c(9.8f, 4.0f, 4.8f, 8.8f, 5.6f, 14.4f)
+                c(6.4f, 19.2f, 11.2f, 21.4f, 16.0f, 19.6f)
+                c(18.0f, 18.8f, 19.6f, 17.2f, 20.4f, 15.2f)
+                c(15.0f, 16.6f, 10.6f, 12.4f, 12.2f, 7.2f)
+                c(12.8f, 5.6f, 14.2f, 4.4f, 15.8f, 3.8f)
                 close()
             }
-            drawPath(path, tint, style = strokeStyle())
+            drawLayeredPath(moon, tint, fillAlpha = 0.18f, strokeWidth = 1.8f)
+            drawGlossDot(8.8f, 10.4f, 0.65f, 0.48f)
         }
     }
 
     @Composable
     fun DataSaver(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val bolt = Path().apply {
-                moveTo(w * 0.56f, h * 0.14f)
-                lineTo(w * 0.26f, h * 0.54f)
-                lineTo(w * 0.50f, h * 0.54f)
-                lineTo(w * 0.44f, h * 0.86f)
-                lineTo(w * 0.74f, h * 0.46f)
-                lineTo(w * 0.50f, h * 0.46f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val bolt = path {
+                m(13.4f, 2.8f)
+                l(5.8f, 13.0f)
+                l(11.6f, 13.0f)
+                l(10.6f, 21.2f)
+                l(18.2f, 11.0f)
+                l(12.4f, 11.0f)
                 close()
             }
-            drawPath(bolt, tint, style = strokeStyle())
+            drawLayeredPath(bolt, tint, fillAlpha = 0.22f, strokeWidth = 1.8f)
         }
     }
 
     @Composable
     fun PopupBlock(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(w * 0.16f, h * 0.20f),
-                size = Size(w * 0.68f, h * 0.60f),
-                cornerRadius = CornerRadius(w * 0.10f, w * 0.10f),
-                style = stroke
-            )
-            drawLine(tint, Offset(w * 0.22f, h * 0.78f), Offset(w * 0.78f, h * 0.22f), stroke.width, StrokeCap.Round)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawRoundRect(3.4f, 4.8f, 17.2f, 14.4f, 2.8f, tint, fillAlpha = 0.12f, strokeWidth = 1.8f)
+            drawLine(3.8f, 8.8f, 20.2f, 8.8f, tint.copy(alpha = 0.55f), width = 1.4f)
+            drawLine(5.4f, 18.6f, 18.6f, 5.4f, tint, width = 1.85f)
         }
     }
 
     @Composable
     fun Folder(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val path = Path().apply {
-                moveTo(w * 0.14f, h * 0.26f)
-                lineTo(w * 0.40f, h * 0.26f)
-                lineTo(w * 0.48f, h * 0.36f)
-                lineTo(w * 0.86f, h * 0.36f)
-                lineTo(w * 0.86f, h * 0.78f)
-                lineTo(w * 0.14f, h * 0.78f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val folder = path {
+                m(3.0f, 7.2f)
+                q(3.0f, 5.2f, 5.0f, 5.2f)
+                l(9.6f, 5.2f)
+                l(11.6f, 7.6f)
+                l(19.0f, 7.6f)
+                q(21.0f, 7.6f, 21.0f, 9.6f)
+                l(21.0f, 17.2f)
+                q(21.0f, 19.2f, 19.0f, 19.2f)
+                l(5.0f, 19.2f)
+                q(3.0f, 19.2f, 3.0f, 17.2f)
                 close()
             }
-            drawPath(path, tint, style = strokeStyle())
+            drawLayeredPath(folder, tint, fillAlpha = 0.16f, strokeWidth = 1.8f)
+            drawLine(5.6f, 11.2f, 18.4f, 11.2f, tint.copy(alpha = 0.4f), width = 1.2f)
         }
     }
 
     @Composable
     fun ClearSweep(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            drawLine(tint, Offset(w * 0.68f, h * 0.16f), Offset(w * 0.46f, h * 0.48f), stroke.width, StrokeCap.Round)
-            val brushHead = Path().apply {
-                moveTo(w * 0.36f, h * 0.46f)
-                lineTo(w * 0.60f, h * 0.56f)
-                lineTo(w * 0.46f, h * 0.84f)
-                lineTo(w * 0.20f, h * 0.74f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawLine(16.6f, 3.6f, 11.8f, 11.2f, tint, width = 1.9f)
+            val head = path {
+                m(8.8f, 10.6f)
+                l(15.2f, 13.4f)
+                l(12.2f, 20.0f)
+                l(4.8f, 17.0f)
                 close()
             }
-            drawPath(brushHead, tint, style = stroke)
+            drawLayeredPath(head, tint, fillAlpha = 0.18f, strokeWidth = 1.8f)
+            drawLine(8.6f, 18.2f, 9.8f, 15.2f, tint.copy(alpha = 0.55f), width = 1.3f)
         }
     }
 
     @Composable
     fun ExternalOpen(modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            val box = Path().apply {
-                moveTo(w * 0.48f, h * 0.22f)
-                lineTo(w * 0.20f, h * 0.22f)
-                lineTo(w * 0.20f, h * 0.80f)
-                lineTo(w * 0.78f, h * 0.80f)
-                lineTo(w * 0.78f, h * 0.52f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            val box = path {
+                m(11.4f, 5.2f)
+                l(6.0f, 5.2f)
+                q(4.2f, 5.2f, 4.2f, 7.0f)
+                l(4.2f, 18.0f)
+                q(4.2f, 19.8f, 6.0f, 19.8f)
+                l(17.0f, 19.8f)
+                q(18.8f, 19.8f, 18.8f, 18.0f)
+                l(18.8f, 12.6f)
             }
-            drawPath(box, tint, style = stroke)
-            drawLine(tint, Offset(w * 0.48f, h * 0.52f), Offset(w * 0.82f, h * 0.18f), stroke.width, StrokeCap.Round)
-            val tip = Path().apply {
-                moveTo(w * 0.60f, h * 0.18f)
-                lineTo(w * 0.82f, h * 0.18f)
-                lineTo(w * 0.82f, h * 0.40f)
+            drawRawPath(box, tint, strokeWidth = 1.8f)
+            drawLine(11.4f, 12.6f, 19.6f, 4.4f, tint, width = 1.85f)
+            val tip = path {
+                m(14.4f, 4.4f)
+                l(19.6f, 4.4f)
+                l(19.6f, 9.6f)
             }
-            drawPath(tip, tint, style = stroke)
+            drawRawPath(tip, tint, strokeWidth = 1.85f)
         }
     }
 
     @Composable
     fun Trash(modifier: Modifier = Modifier, size: Dp = 18.dp, tint: Color = MaterialTheme.colorScheme.onSurface) {
-        Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = strokeStyle()
-            drawLine(tint, Offset(w * 0.20f, h * 0.28f), Offset(w * 0.80f, h * 0.28f), stroke.width, StrokeCap.Round)
-            drawLine(tint, Offset(w * 0.38f, h * 0.16f), Offset(w * 0.62f, h * 0.16f), stroke.width, StrokeCap.Round)
-            val body = Path().apply {
-                moveTo(w * 0.28f, h * 0.28f)
-                lineTo(w * 0.32f, h * 0.84f)
-                lineTo(w * 0.68f, h * 0.84f)
-                lineTo(w * 0.72f, h * 0.28f)
+        Vector24Canvas(size = size, modifier = modifier) {
+            drawLine(4.6f, 6.8f, 19.4f, 6.8f, tint, width = 1.8f)
+            val handle = path {
+                m(9.2f, 6.8f)
+                l(9.6f, 4.4f)
+                q(10.0f, 3.6f, 11.0f, 3.6f)
+                l(13.0f, 3.6f)
+                q(14.0f, 3.6f, 14.4f, 4.4f)
+                l(14.8f, 6.8f)
             }
-            drawPath(body, tint, style = stroke)
+            drawRawPath(handle, tint, strokeWidth = 1.75f)
+            val body = path {
+                m(6.4f, 6.8f)
+                l(7.4f, 18.8f)
+                q(7.6f, 20.4f, 9.2f, 20.4f)
+                l(14.8f, 20.4f)
+                q(16.4f, 20.4f, 16.6f, 18.8f)
+                l(17.6f, 6.8f)
+                close()
+            }
+            drawLayeredPath(body, tint, fillAlpha = 0.14f, strokeWidth = 1.8f)
+            drawLine(10.4f, 10.6f, 10.6f, 16.8f, tint.copy(alpha = 0.72f), width = 1.5f)
+            drawLine(13.6f, 10.6f, 13.4f, 16.8f, tint.copy(alpha = 0.72f), width = 1.5f)
         }
     }
 
     @Composable
     fun WeatherVector(weatherCode: Int, modifier: Modifier = Modifier, size: Dp = 32.dp) {
         val ext = LocalOretmColors.current
-        Canvas(modifier = modifier.size(size)) {
+        Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
             val w = this.size.width
             val h = this.size.height
             val stroke = strokeStyle()
@@ -1107,7 +963,7 @@ object OretmIcons {
         val config = LocalOretmIconConfig.current
         val mono = IconStyleEngine.isOutlineMono(config.style)
         when {
-            lower.contains("youtube") || lower.contains("youtu.be") -> Canvas(modifier = modifier.size(size)) {
+            lower.contains("youtube") || lower.contains("youtu.be") -> Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
                 val w = this.size.width; val h = this.size.height
                 if (!mono) {
                     drawRoundRect(
@@ -1128,7 +984,7 @@ object OretmIcons {
                     drawPath(play, tint, style = strokeStyle())
                 }
             }
-            lower.contains("telegram") || lower.contains("t.me") -> Canvas(modifier = modifier.size(size)) {
+            lower.contains("telegram") || lower.contains("t.me") -> Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
                 val w = this.size.width; val h = this.size.height
                 val outer = Path().apply {
                     moveTo(w * 0.10f, h * 0.48f); lineTo(w * 0.88f, h * 0.18f)
@@ -1146,7 +1002,7 @@ object OretmIcons {
                     drawLine(tint, Offset(w * 0.46f, h * 0.60f), Offset(w * 0.86f, h * 0.20f), strokeStyle().width, StrokeCap.Round)
                 }
             }
-            lower.contains("github") -> Canvas(modifier = modifier.size(size)) {
+            lower.contains("github") -> Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
                 val w = this.size.width; val h = this.size.height
                 val fill = if (mono) tint else Color.White
                 if (!mono) {
@@ -1176,7 +1032,7 @@ object OretmIcons {
                     drawLine(fill, Offset(w * 0.56f, h * 0.24f), Offset(w * 0.44f, h * 0.76f), strokeStyle().width, StrokeCap.Round)
                 }
             }
-            lower.contains("wikipedia") -> Canvas(modifier = modifier.size(size)) {
+            lower.contains("wikipedia") -> Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
                 val w = this.size.width; val h = this.size.height
                 val fg = if (mono) tint else Color.White
                 val sw = (w * 0.105f).coerceAtLeast(1.8.dp.toPx())
@@ -1191,7 +1047,7 @@ object OretmIcons {
                 drawLine(fg.copy(alpha = 0.75f), Offset(w * 0.10f, h * 0.28f), Offset(w * 0.24f, h * 0.28f), sw * 0.7f, StrokeCap.Round)
                 drawLine(fg.copy(alpha = 0.75f), Offset(w * 0.76f, h * 0.28f), Offset(w * 0.90f, h * 0.28f), sw * 0.7f, StrokeCap.Round)
             }
-            lower.contains("habr") -> Canvas(modifier = modifier.size(size)) {
+            lower.contains("habr") -> Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
                 val w = this.size.width; val h = this.size.height
                 val fg = if (mono) tint else Color.White
                 val st = Stroke(width = (w * 0.14f).coerceAtLeast(2.dp.toPx()), cap = StrokeCap.Round)
@@ -1199,7 +1055,7 @@ object OretmIcons {
                 drawLine(fg, Offset(w * 0.72f, h * 0.20f), Offset(w * 0.72f, h * 0.80f), st.width, StrokeCap.Round)
                 drawLine(fg, Offset(w * 0.28f, h * 0.50f), Offset(w * 0.72f, h * 0.50f), st.width, StrokeCap.Round)
             }
-            lower.contains("instagram") -> Canvas(modifier = modifier.size(size)) {
+            lower.contains("instagram") -> Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
                 val w = this.size.width; val h = this.size.height
                 val fg = if (mono) tint else Color.White
                 val st = Stroke(width = (w * 0.09f).coerceAtLeast(1.5.dp.toPx()))
@@ -1207,7 +1063,7 @@ object OretmIcons {
                 drawCircle(fg, w * 0.16f, Offset(w * 0.5f, h * 0.5f), style = st)
                 drawCircle(fg, w * 0.048f, Offset(w * 0.69f, h * 0.31f))
             }
-            lower.contains("twitter") || lower.contains("x.com") -> Canvas(modifier = modifier.size(size)) {
+            lower.contains("twitter") || lower.contains("x.com") -> Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
                 val w = this.size.width; val h = this.size.height
                 val fg = if (mono) tint else Color.White
                 drawLine(fg, Offset(w * 0.22f, h * 0.20f), Offset(w * 0.78f, h * 0.80f), w * 0.13f, StrokeCap.Round)
@@ -1215,7 +1071,7 @@ object OretmIcons {
             }
             lower.contains("google") -> {
                 if (!mono && config.palette.isMulticolor) {
-                    Canvas(modifier = modifier.size(size)) {
+                    Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
                         val w = this.size.width; val h = this.size.height
                         drawCircle(Color.White, w * 0.44f, Offset(w * 0.5f, h * 0.5f))
                         val tl = Offset(w * 0.22f, h * 0.22f)
@@ -1231,7 +1087,7 @@ object OretmIcons {
                     SearchEngineGlyph(SearchEngine.GOOGLE, modifier = modifier, size = size)
                 }
             }
-            else -> Canvas(modifier = modifier.size(size)) {
+            else -> Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
                 val w = this.size.width; val h = this.size.height
                 val fg = if (mono) tint else Color.White
                 val r = w * 0.36f

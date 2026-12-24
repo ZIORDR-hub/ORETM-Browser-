@@ -87,6 +87,7 @@ fun WebViewContainer(
     onRetry: () -> Unit = {},
     onPlayOfflineGame: () -> Unit = {},
     onLongPressImage: (imageUrl: String, linkUrl: String?) -> Unit = { _, _ -> },
+    onLongPressLink: (linkUrl: String, label: String) -> Unit = { _, _ -> },
     onLongPressPage: () -> Unit = {},
     onActiveWebViewChanged: (WebView?) -> Unit = {},
     modifier: Modifier = Modifier
@@ -107,6 +108,7 @@ fun WebViewContainer(
     val latestOnFindResult by rememberUpdatedState(onFindResult)
     val latestOnDownload by rememberUpdatedState(onDownloadStarted)
     val latestOnLongPressImage by rememberUpdatedState(onLongPressImage)
+    val latestOnLongPressLink by rememberUpdatedState(onLongPressLink)
     val latestOnLongPressPage by rememberUpdatedState(onLongPressPage)
     val latestOnRetry by rememberUpdatedState(onRetry)
 
@@ -226,6 +228,7 @@ fun WebViewContainer(
                         latestOnDownload(name, url, mime, size, status, path)
                     },
                     onLongPressImage = { imgUrl, linkUrl -> latestOnLongPressImage(imgUrl, linkUrl) },
+                    onLongPressLink = { linkUrl, label -> latestOnLongPressLink(linkUrl, label) },
                     onLongPressPage = { latestOnLongPressPage() },
                     getSettings = { latestSettings },
                     getExceptions = { latestExceptions },
@@ -258,6 +261,7 @@ fun WebViewContainer(
                         latestOnDownload(name, url, mime, size, status, path)
                     },
                     onLongPressImage = { imgUrl, linkUrl -> latestOnLongPressImage(imgUrl, linkUrl) },
+                    onLongPressLink = { linkUrl, label -> latestOnLongPressLink(linkUrl, label) },
                     onLongPressPage = { latestOnLongPressPage() },
                     getSettings = { latestSettings },
                     getExceptions = { latestExceptions },
@@ -303,6 +307,7 @@ private fun createConfiguredWebView(
     onFindResult: (Int, Int) -> Unit,
     onDownload: (String, String, String, Long, String, String) -> Unit,
     onLongPressImage: (String, String?) -> Unit,
+    onLongPressLink: (String, String) -> Unit,
     onLongPressPage: () -> Unit,
     getSettings: () -> BrowserSettings,
     getExceptions: () -> Set<String>,
@@ -336,10 +341,15 @@ private fun createConfiguredWebView(
             val extra = result.extra.orEmpty()
             when (result.type) {
                 WebView.HitTestResult.IMAGE_TYPE -> {
-                    if (extra.isNotBlank()) { onLongPressImage(extra, null); true } else false
+                    if (extra.isNotBlank()) {
+                        com.example.ui.components.triggerHapticPulse15ms(context, this)
+                        onLongPressImage(extra, null)
+                        true
+                    } else false
                 }
                 WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
                     if (extra.isNotBlank()) {
+                        com.example.ui.components.triggerHapticPulse15ms(context, this)
                         val handler = android.os.Handler(android.os.Looper.getMainLooper()) { msg ->
                             val href = msg.data?.getString("url")?.takeIf { it.isNotBlank() }
                             val src = msg.data?.getString("src")?.takeIf { it.isNotBlank() } ?: extra
@@ -350,8 +360,25 @@ private fun createConfiguredWebView(
                         true
                     } else false
                 }
+                WebView.HitTestResult.SRC_ANCHOR_TYPE -> {
+                    if (extra.isNotBlank()) {
+                        com.example.ui.components.triggerHapticPulse15ms(context, this)
+                        val handler = android.os.Handler(android.os.Looper.getMainLooper()) { msg ->
+                            val href = msg.data?.getString("url")?.takeIf { it.isNotBlank() } ?: extra
+                            val title = msg.data?.getString("title").orEmpty()
+                            onLongPressLink(href, title)
+                            true
+                        }
+                        requestFocusNodeHref(android.os.Message.obtain(handler))
+                        true
+                    } else false
+                }
                 WebView.HitTestResult.EDIT_TEXT_TYPE -> false
-                else -> { onLongPressPage(); true }
+                else -> {
+                    com.example.ui.components.triggerHapticPulse15ms(context, this)
+                    onLongPressPage()
+                    true
+                }
             }
         }
 

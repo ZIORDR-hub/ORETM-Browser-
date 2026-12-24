@@ -110,7 +110,7 @@ fun ChromeSegmentedItem(
     subtitle: String? = null,
     index: Int,
     totalCount: Int,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     testTag: String = "",
     trailing: (@Composable () -> Unit)? = null,
     icon: @Composable () -> Unit
@@ -123,7 +123,7 @@ fun ChromeSegmentedItem(
             .widthIn(max = 600.dp)
             .fillMaxWidth()
             .clip(shape)
-            .clickable(onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier),
         shape = shape,
         color = MaterialTheme.colorScheme.surface,

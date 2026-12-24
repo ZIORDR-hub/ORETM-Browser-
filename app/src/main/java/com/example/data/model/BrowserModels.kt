@@ -188,7 +188,7 @@ data class BrowserSettings(
     // Advanced UI Customization
     val transitionAnimStyle: TransitionAnimStyle = TransitionAnimStyle.SMOOTH_MATERIAL,
     val uiDensityMode: UiDensityMode = UiDensityMode.COMFORTABLE,
-    val cardCornerRadiusDp: Int = 22
+    val cardCornerRadiusDp: Int = 20
 ) {
     fun resolvedWidgetSlots(): List<WidgetSlotConfig> =
         WidgetSlotCodec.decode(widgetSlotsJson, legacyShowWeather = showWeatherWidget)

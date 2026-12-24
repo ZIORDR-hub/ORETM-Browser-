@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.icons.OretmMenuIcons
 import com.example.ui.icons.OretmRichIcons
 import com.example.ui.icons.RichToolKind
 import com.example.ui.theme.LocalOretmColors
@@ -62,7 +63,9 @@ fun ToolsAndGamesSheet(
     zenModeEnabled: Boolean = false,
     onToggleZenMode: () -> Unit = {},
     zoomLoupeEnabled: Boolean = false,
-    onToggleZoomLoupe: () -> Unit = {}
+    onToggleZoomLoupe: () -> Unit = {},
+    eyeCareEnabled: Boolean = false,
+    onToggleEyeCare: () -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val ext = LocalOretmColors.current
@@ -78,7 +81,7 @@ fun ToolsAndGamesSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .padding(bottom = 28.dp)
                 .testTag("tools_games_sheet"),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -107,7 +110,48 @@ fun ToolsAndGamesSheet(
                         border = BorderStroke(1.dp, if (zoomLoupeEnabled) Color(0xFF0EA5E9) else ext.glassBorder),
                         modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(999.dp)).clickable { onToggleZoomLoupe(); onDismiss() }.testTag("tool_zoom_loupe")
                     ) {
-                        Text(if (zoomLoupeEnabled) "Лупа: ВКЛ" else "Лупа", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = if (zoomLoupeEnabled) Color(0xFF0EA5E9) else ext.textPrimary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                        ) {
+                            OretmMenuIcons.ZoomLoupe(
+                                size = 16.dp,
+                                tint = if (zoomLoupeEnabled) Color(0xFF0EA5E9) else ext.textPrimary
+                            )
+                            Text(
+                                text = if (zoomLoupeEnabled) "Лупа: ВКЛ" else "Лупа",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = if (zoomLoupeEnabled) Color(0xFF0EA5E9) else ext.textPrimary
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (eyeCareEnabled) Color(0xFFF59E0B).copy(alpha = 0.22f) else ext.bgElevated,
+                        border = BorderStroke(1.dp, if (eyeCareEnabled) Color(0xFFF59E0B) else ext.glassBorder),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable { onToggleEyeCare(); onDismiss() }
+                            .testTag("tool_eye_care_filter")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp)
+                        ) {
+                            com.example.ui.icons.OretmIcons.DarkMoon(
+                                size = 15.dp,
+                                tint = if (eyeCareEnabled) Color(0xFFF59E0B) else ext.textPrimary
+                            )
+                            Text(
+                                text = if (eyeCareEnabled) "Глаза: ВКЛ" else "Глаза",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = if (eyeCareEnabled) Color(0xFFF59E0B) else ext.textPrimary,
+                                maxLines = 1
+                            )
+                        }
                     }
                     Surface(
                         shape = RoundedCornerShape(999.dp),

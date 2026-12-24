@@ -35,6 +35,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -80,6 +85,7 @@ import com.example.data.model.SearchTimeFilter
 import com.example.data.model.SearchVerticalTab
 import com.example.ui.components.OretmGlobalWallpaperBackdrop
 import com.example.ui.components.iridescentShimmerBorder
+import com.example.ui.components.oretmImageLongPress
 import com.example.ui.icons.OretmIcons
 import com.example.ui.icons.OretmMenuIcons
 import com.example.ui.icons.OretmRichIcons
@@ -99,6 +105,9 @@ fun SearchResultsScreen(
     onClearHistory: () -> Unit,
     onAskOretmAi: (String) -> Unit = {},
     onToggleDeepSearch: () -> Unit = {},
+    onImageLongPress: (String, String?) -> Unit = { _, _ -> },
+    onSearchWithLens: (String) -> Unit = {},
+    onShareLink: (String, String) -> Unit = { _, _ -> },
     onBack: () -> Unit,
     settings: BrowserSettings = BrowserSettings(),
     isIncognito: Boolean = false
@@ -971,6 +980,12 @@ fun SearchResultsScreen(
                                             SearchImageGridCard(
                                                 item = img,
                                                 onClick = { previewImage = img },
+                                                onLongPress = {
+                                                    onImageLongPress(
+                                                        img.fullImageUrl.ifBlank { img.imageUrl },
+                                                        img.sourceUrl.ifBlank { null }
+                                                    )
+                                                },
                                                 modifier = Modifier.weight(1f)
                                             )
                                         }
@@ -1061,7 +1076,10 @@ fun SearchResultsScreen(
     previewImage?.let { img ->
         Dialog(
             onDismissRequest = { previewImage = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
         ) {
             Box(
                 modifier = Modifier
@@ -1083,7 +1101,8 @@ fun SearchResultsScreen(
                 val lbRequest = remember(lbUrl, lbContext) {
                     ImageRequest.Builder(lbContext)
                         .data(lbUrl)
-                        .addHeader("User-Agent", ORETM_IMAGE_USER_AGENT)
+                        .setHeader("User-Agent", ORETM_IMAGE_USER_AGENT)
+                        .removeHeader("Referer")
                         .memoryCachePolicy(CachePolicy.ENABLED)
                         .diskCachePolicy(CachePolicy.ENABLED)
                         .crossfade(true)
@@ -1118,7 +1137,10 @@ fun SearchResultsScreen(
                     },
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(vertical = 76.dp, horizontal = 8.dp)
+                        .padding(top = 68.dp, bottom = 156.dp, start = 8.dp, end = 8.dp)
+                        .oretmImageLongPress(onLongPress = {
+                            onImageLongPress(lbUrl, img.sourceUrl.ifBlank { null })
+                        })
                 )
 
                 // Top Header Bar
@@ -1150,25 +1172,12 @@ fun SearchResultsScreen(
                             color = Color(0xFF94A3B8)
                         )
                     }
-                }
-
-                // Bottom Action Bar: Similar Photos + 1-Click Download + Open Source
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomCenter)
-                        .background(Color.Black.copy(alpha = 0.72f))
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = Color(0xFF334155),
                         modifier = Modifier
-                            .weight(1f)
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 val similarQuery = img.title
                                     .replace(Regex("[^a-zA-Zа-яА-Я0-9 ]"), " ")
@@ -1183,87 +1192,104 @@ fun SearchResultsScreen(
                             }
                             .testTag("lightbox_similar_button")
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                        Box(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "Похожие",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = Color.White,
                                 maxLines = 1
                             )
                         }
                     }
+                }
 
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFF10B981),
+                // Bottom 2x2 Action Bar lifted safely above system navigation bar
+                Surface(
+                    shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+                    color = Color(0xDD0B1120),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                ) {
+                    Column(
                         modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable {
-                                val downloadUrl = img.fullImageUrl.ifBlank { img.imageUrl }
-                                runCatching {
-                                    val fileName = android.webkit.URLUtil.guessFileName(downloadUrl, null, "image/jpeg")
-                                    val req = android.app.DownloadManager.Request(Uri.parse(downloadUrl)).apply {
-                                        setTitle(fileName)
-                                        setDescription("ORETM Deep Image Search")
-                                        setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                                        setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "ORETM/$fileName")
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            com.example.ui.components.FullscreenActionPill(
+                                icon = androidx.compose.material.icons.Icons.Rounded.Download,
+                                label = "Скачать фото",
+                                containerColor = Color(0xFF10B981),
+                                testTag = "lightbox_download_button",
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    val downloadUrl = img.fullImageUrl.ifBlank { img.imageUrl }
+                                    runCatching {
+                                        val fileName = android.webkit.URLUtil.guessFileName(downloadUrl, null, "image/jpeg")
+                                        val req = android.app.DownloadManager.Request(Uri.parse(downloadUrl)).apply {
+                                            setTitle(fileName)
+                                            setDescription("ORETM Deep Image Search")
+                                            setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                            setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "ORETM/$fileName")
+                                        }
+                                        val dm = lbContext.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+                                        dm.enqueue(req)
+                                        android.widget.Toast.makeText(lbContext, "Скачивание: $fileName", android.widget.Toast.LENGTH_SHORT).show()
+                                    }.onFailure {
+                                        android.widget.Toast.makeText(lbContext, "Не удалось скачать файл", android.widget.Toast.LENGTH_SHORT).show()
                                     }
-                                    val dm = lbContext.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
-                                    dm.enqueue(req)
-                                    android.widget.Toast.makeText(lbContext, "Скачивание: $fileName", android.widget.Toast.LENGTH_SHORT).show()
-                                }.onFailure {
-                                    android.widget.Toast.makeText(lbContext, "Не удалось скачать файл", android.widget.Toast.LENGTH_SHORT).show()
                                 }
-                            }
-                            .testTag("lightbox_download_button")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Скачать",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
-                                maxLines = 1
+                            )
+                            com.example.ui.components.FullscreenActionPill(
+                                icon = androidx.compose.material.icons.Icons.Rounded.CenterFocusStrong,
+                                label = "Найти в Объективе",
+                                containerColor = Color(0xFF6366F1),
+                                testTag = "lightbox_lens_button",
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    val lensUrl = img.fullImageUrl.ifBlank { img.imageUrl }
+                                    previewImage = null
+                                    onSearchWithLens(lensUrl)
+                                }
                             )
                         }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFF2563EB),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable {
-                                val target = img.sourceUrl.ifBlank { img.fullImageUrl }
-                                previewImage = null
-                                onOpenUrl(target)
-                            }
-                            .testTag("lightbox_open_source_button")
-                    ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = "Источник",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
-                                maxLines = 1
+                            com.example.ui.components.FullscreenActionPill(
+                                icon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.OpenInNew,
+                                label = "Открыть источник",
+                                containerColor = Color(0xFF2563EB),
+                                testTag = "lightbox_open_source_button",
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    val target = img.sourceUrl.ifBlank { img.fullImageUrl }
+                                    previewImage = null
+                                    onOpenUrl(target)
+                                }
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            OretmIcons.ExternalOpen(size = 15.dp, tint = Color.White)
+                            com.example.ui.components.FullscreenActionPill(
+                                icon = androidx.compose.material.icons.Icons.Rounded.Share,
+                                label = "Поделиться",
+                                containerColor = Color(0xFF334155),
+                                testTag = "lightbox_share_button",
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    val target = img.fullImageUrl.ifBlank { img.imageUrl }
+                                    onShareLink(img.title.ifBlank { "ORETM Фото" }, target)
+                                }
+                            )
                         }
                     }
                 }
