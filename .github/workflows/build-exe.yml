@@ -20,11 +20,17 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Install dependencies and build web version
+        shell: bash
+        run: |
+          npm install --legacy-peer-deps
+          npm run build
+
       - name: Verify web dist folder exists
         shell: bash
         run: |
           if [ ! -d "dist" ]; then
-            echo "ERROR: 'dist/' directory not found. Add your built web bundle in dist/ before packaging Electron .exe."
+            echo "ERROR: 'dist/' directory not found after npm run build."
             exit 1
           fi
 
