@@ -20,32 +20,34 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install dependencies and build web version
+      - name: Locate web assets (index.html) and copy to electron-app/web
         working-directory: .
         shell: bash
         run: |
-          if [ ! -f "package.json" ]; then
-            echo "ERROR: package.json not found in repository root ($(pwd))."
-            ls -la
-            exit 1
-          fi
-          npm install --legacy-peer-deps
-          npm run build
+          WEB_SRC=""
+          for candidate in "public" "app/src/main/assets/public" "app/src/main/assets"; do
+            if [ -f "${candidate}/index.html" ]; then
+              WEB_SRC="${candidate}"
+              break
+            fi
+          done
 
-      - name: Verify web dist folder exists
-        working-directory: .
-        shell: bash
-        run: |
-          if [ ! -d "dist" ]; then
-            echo "ERROR: 'dist/' directory not found after npm run build."
+          if [ -z "${WEB_SRC}" ]; then
+            echo "ERROR: index.html not found in public/, app/src/main/assets/public/, or app/src/main/assets/."
+            echo "Add your web bundle (containing index.html) to one of these directories before running this workflow."
             exit 1
           fi
 
-      - name: Prepare Electron wrapper and build ORETM-Browser-Windows.exe
+          echo "Found web assets in: ${WEB_SRC}"
+          rm -rf electron-app
+          mkdir -p electron-app/web
+          cp -r "${WEB_SRC}/." electron-app/web/
+
+      - name: Create Electron wrapper and build ORETM-Browser-Windows.exe
+        working-directory: electron-app
         shell: bash
         run: |
-          mkdir -p electron-build
-          cat << 'EOF' > electron-build/main.js
+          cat << 'EOF' > main.js
           const { app, BrowserWindow, shell } = require('electron');
           const path = require('path');
 
@@ -64,7 +66,9 @@ jobs:
                 sandbox: true
               }
             });
-            win.loadFile(path.join(__dirname, 'dist', 'index.html'));
+
+            win.loadFile(path.join(__dirname, 'web', 'index.html'));
+
             win.webContents.setWindowOpenHandler(({ url }) => {
               if (url.startsWith('https://') || url.startsWith('http://')) {
                 shell.openExternal(url);
@@ -85,9 +89,7 @@ jobs:
           });
           EOF
 
-          cp -r dist electron-build/dist
-
-          cat << 'EOF' > electron-build/package.json
+          cat << 'EOF' > package.json
           {
             "name": "oretm-browser-desktop",
             "version": "1.1.0",
@@ -102,13 +104,15 @@ jobs:
               },
               "files": [
                 "main.js",
-                "dist/**/*"
+                "web/**/*"
               ],
               "win": {
                 "target": [
                   {
                     "target": "portable",
-                    "arch": ["x64"]
+                    "arch": [
+                      "x64"
+                    ]
                   }
                 ],
                 "artifactName": "ORETM-Browser-Windows.exe"
@@ -117,13 +121,12 @@ jobs:
           }
           EOF
 
-          cd electron-build
-          npm install --no-audit --no-fund electron electron-builder
+          npm install --no-audit --no-fund --save-dev electron electron-builder
           npx electron-builder --win portable --x64
 
       - name: Upload ORETM-Browser-Windows.exe artifact
         uses: actions/upload-artifact@v4
         with:
           name: ORETM-Browser-Windows
-          path: electron-build/release/ORETM-Browser-Windows.exe
+          path: electron-app/release/ORETM-Browser-Windows.exe
           if-no-files-found: error
