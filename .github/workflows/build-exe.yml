@@ -21,12 +21,19 @@ jobs:
           node-version: '20'
 
       - name: Install dependencies and build web version
+        working-directory: .
         shell: bash
         run: |
+          if [ ! -f "package.json" ]; then
+            echo "ERROR: package.json not found in repository root ($(pwd))."
+            ls -la
+            exit 1
+          fi
           npm install --legacy-peer-deps
           npm run build
 
       - name: Verify web dist folder exists
+        working-directory: .
         shell: bash
         run: |
           if [ ! -d "dist" ]; then
