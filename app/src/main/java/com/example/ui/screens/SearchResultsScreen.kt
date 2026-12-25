@@ -143,8 +143,11 @@ fun SearchResultsScreen(
         )
         filtered.ifEmpty { searchState.images }
     }
-    val displayedImageRows = remember(displayedImages) {
-        displayedImages.chunked(2)
+    val desktopMaxWidth = com.example.ui.components.LocalDesktopMaxWidth.current
+    val imageColumns = com.example.ui.components.LocalDesktopImageColumns.current
+    val productColumns = if (imageColumns >= 4) 4 else 2
+    val displayedImageRows = remember(displayedImages, imageColumns) {
+        displayedImages.chunked(imageColumns)
     }
 
     Box(
@@ -165,11 +168,13 @@ fun SearchResultsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
+                .navigationBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Top Search Input Bar
             Row(
                 modifier = Modifier
+                    .widthIn(max = desktopMaxWidth)
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -267,6 +272,7 @@ fun SearchResultsScreen(
             if (searchState.query.isNotBlank()) {
                 Row(
                     modifier = Modifier
+                        .widthIn(max = desktopMaxWidth)
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp)
@@ -971,12 +977,12 @@ fun SearchResultsScreen(
                                     items = displayedImageRows,
                                     key = { pair -> pair.joinToString("|") { it.imageUrl } },
                                     contentType = { "image_grid_row" }
-                                ) { pair ->
+                                ) { rowItems ->
                                     Row(
-                                        modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        modifier = Modifier.widthIn(max = desktopMaxWidth).fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        pair.forEach { img ->
+                                        rowItems.forEach { img ->
                                             SearchImageGridCard(
                                                 item = img,
                                                 onClick = { previewImage = img },
@@ -989,7 +995,9 @@ fun SearchResultsScreen(
                                                 modifier = Modifier.weight(1f)
                                             )
                                         }
-                                        if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+                                        repeat((imageColumns - rowItems.size).coerceAtLeast(0)) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
                                     }
                                 }
                             }
@@ -1000,10 +1008,10 @@ fun SearchResultsScreen(
                             }
                         }
                         SearchVerticalTab.SHOPPING -> {
-                            items(searchState.products.chunked(2)) { pair ->
+                            items(searchState.products.chunked(productColumns)) { pair ->
                                 Row(
-                                    modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    modifier = Modifier.widthIn(max = desktopMaxWidth).fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     pair.forEach { prod ->
                                         SearchProductCard(

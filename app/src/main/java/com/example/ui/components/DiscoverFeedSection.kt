@@ -105,9 +105,10 @@ fun FeedTabsHeaderBar(
     val activeBlue = ext.accent
     val inactiveColor = if (hasBackdrop) ext.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant
 
+    val desktopMaxWidth = LocalDesktopMaxWidth.current
     Row(
         modifier = modifier
-            .widthIn(max = 600.dp)
+            .widthIn(max = desktopMaxWidth)
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -214,7 +215,8 @@ fun DiscoverFeedSection(
     onDismissArticle: (String) -> Unit,
     onOpenChannelManager: () -> Unit,
     onOpenRegionPicker: () -> Unit = {},
-    onImageLongPress: (String, String?) -> Unit = { _, _ -> }
+    onImageLongPress: (String, String?) -> Unit = { _, _ -> },
+    onLinkRightClick: (String, String) -> Unit = { _, _ -> }
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var visibleCount by remember(
@@ -281,9 +283,12 @@ fun DiscoverFeedSection(
         baseFiltered.take(visibleCount)
     }
 
+    val desktopMaxWidth = LocalDesktopMaxWidth.current
+    val feedColumns = LocalDesktopFeedColumns.current
+
     Column(
         modifier = Modifier
-            .widthIn(max = 600.dp)
+            .widthIn(max = desktopMaxWidth)
             .fillMaxWidth()
             .testTag("discover_feed_section"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -539,7 +544,8 @@ fun DiscoverFeedSection(
                         onLike = { onToggleLike(first.id) },
                         onShare = { onShareArticle(first) },
                         onDismiss = { onDismissArticle(first.id) },
-                        onImageLongPress = onImageLongPress
+                        onImageLongPress = onImageLongPress,
+                        onLinkRightClick = onLinkRightClick
                     )
 
                     if (topFiveArticles.size >= 3) {
@@ -550,85 +556,211 @@ fun DiscoverFeedSection(
                         )
                     }
 
-                    displayedArticles.drop(1).forEachIndexed { idx, article ->
-                        if (idx % 3 == 0) {
-                            ForYouFeaturedCard(
-                                article = article,
-                                index = idx + 1,
-                                isLiked = article.id in likedArticleIds,
-                                cardColor = cardColor,
-                                cardBorder = cardBorder,
-                                onOpen = { onOpenArticle(article.url) },
-                                onLike = { onToggleLike(article.id) },
-                                onShare = { onShareArticle(article) },
-                                onDismiss = { onDismissArticle(article.id) },
-                                onImageLongPress = onImageLongPress
-                            )
-                        } else {
-                            NewsCompactListCard(
-                                article = article,
-                                index = idx + 1,
-                                isLiked = article.id in likedArticleIds,
-                                cardColor = cardColor,
-                                cardBorder = cardBorder,
-                                onOpen = { onOpenArticle(article.url) },
-                                onLike = { onToggleLike(article.id) },
-                                onShare = { onShareArticle(article) },
-                                onDismiss = { onDismissArticle(article.id) },
-                                onImageLongPress = onImageLongPress
-                            )
+                    val rest = displayedArticles.drop(1)
+                    if (feedColumns > 1) {
+                        rest.chunked(feedColumns).forEachIndexed { rowIdx, rowArticles ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                rowArticles.forEachIndexed { colIdx, article ->
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        ForYouFeaturedCard(
+                                            article = article,
+                                            index = 1 + rowIdx * feedColumns + colIdx,
+                                            isLiked = article.id in likedArticleIds,
+                                            cardColor = cardColor,
+                                            cardBorder = cardBorder,
+                                            onOpen = { onOpenArticle(article.url) },
+                                            onLike = { onToggleLike(article.id) },
+                                            onShare = { onShareArticle(article) },
+                                            onDismiss = { onDismissArticle(article.id) },
+                                            onImageLongPress = onImageLongPress,
+                                            onLinkRightClick = onLinkRightClick
+                                        )
+                                    }
+                                }
+                                repeat((feedColumns - rowArticles.size).coerceAtLeast(0)) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    } else {
+                        rest.forEachIndexed { idx, article ->
+                            if (idx % 3 == 0) {
+                                ForYouFeaturedCard(
+                                    article = article,
+                                    index = idx + 1,
+                                    isLiked = article.id in likedArticleIds,
+                                    cardColor = cardColor,
+                                    cardBorder = cardBorder,
+                                    onOpen = { onOpenArticle(article.url) },
+                                    onLike = { onToggleLike(article.id) },
+                                    onShare = { onShareArticle(article) },
+                                    onDismiss = { onDismissArticle(article.id) },
+                                    onImageLongPress = onImageLongPress,
+                                    onLinkRightClick = onLinkRightClick
+                                )
+                            } else {
+                                NewsCompactListCard(
+                                    article = article,
+                                    index = idx + 1,
+                                    isLiked = article.id in likedArticleIds,
+                                    cardColor = cardColor,
+                                    cardBorder = cardBorder,
+                                    onOpen = { onOpenArticle(article.url) },
+                                    onLike = { onToggleLike(article.id) },
+                                    onShare = { onShareArticle(article) },
+                                    onDismiss = { onDismissArticle(article.id) },
+                                    onImageLongPress = onImageLongPress,
+                                    onLinkRightClick = onLinkRightClick
+                                )
+                            }
                         }
                     }
                 }
 
                 StartFeedTab.PERSONAL -> {
-                    displayedArticles.forEachIndexed { idx, article ->
-                        ForYouFeaturedCard(
-                            article = article,
-                            index = idx,
-                            isLiked = article.id in likedArticleIds,
-                            cardColor = cardColor,
-                            cardBorder = cardBorder,
-                            onOpen = { onOpenArticle(article.url) },
-                            onLike = { onToggleLike(article.id) },
-                            onShare = { onShareArticle(article) },
-                            onDismiss = { onDismissArticle(article.id) },
-                            onImageLongPress = onImageLongPress
-                        )
+                    if (feedColumns > 1) {
+                        displayedArticles.chunked(feedColumns).forEachIndexed { rowIdx, rowArticles ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                rowArticles.forEachIndexed { colIdx, article ->
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        ForYouFeaturedCard(
+                                            article = article,
+                                            index = rowIdx * feedColumns + colIdx,
+                                            isLiked = article.id in likedArticleIds,
+                                            cardColor = cardColor,
+                                            cardBorder = cardBorder,
+                                            onOpen = { onOpenArticle(article.url) },
+                                            onLike = { onToggleLike(article.id) },
+                                            onShare = { onShareArticle(article) },
+                                            onDismiss = { onDismissArticle(article.id) },
+                                            onImageLongPress = onImageLongPress,
+                                            onLinkRightClick = onLinkRightClick
+                                        )
+                                    }
+                                }
+                                repeat((feedColumns - rowArticles.size).coerceAtLeast(0)) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    } else {
+                        displayedArticles.forEachIndexed { idx, article ->
+                            ForYouFeaturedCard(
+                                article = article,
+                                index = idx,
+                                isLiked = article.id in likedArticleIds,
+                                cardColor = cardColor,
+                                cardBorder = cardBorder,
+                                onOpen = { onOpenArticle(article.url) },
+                                onLike = { onToggleLike(article.id) },
+                                onShare = { onShareArticle(article) },
+                                onDismiss = { onDismissArticle(article.id) },
+                                onImageLongPress = onImageLongPress,
+                                onLinkRightClick = onLinkRightClick
+                            )
+                        }
                     }
                 }
 
                 StartFeedTab.NEWS -> {
-                    displayedArticles.forEachIndexed { idx, article ->
-                        NewsCompactListCard(
-                            article = article,
-                            index = idx,
-                            isLiked = article.id in likedArticleIds,
-                            cardColor = cardColor,
-                            cardBorder = cardBorder,
-                            onOpen = { onOpenArticle(article.url) },
-                            onLike = { onToggleLike(article.id) },
-                            onShare = { onShareArticle(article) },
-                            onDismiss = { onDismissArticle(article.id) },
-                            onImageLongPress = onImageLongPress
-                        )
+                    if (feedColumns > 1) {
+                        displayedArticles.chunked(feedColumns).forEachIndexed { rowIdx, rowArticles ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                rowArticles.forEachIndexed { colIdx, article ->
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        ForYouFeaturedCard(
+                                            article = article,
+                                            index = rowIdx * feedColumns + colIdx,
+                                            isLiked = article.id in likedArticleIds,
+                                            cardColor = cardColor,
+                                            cardBorder = cardBorder,
+                                            onOpen = { onOpenArticle(article.url) },
+                                            onLike = { onToggleLike(article.id) },
+                                            onShare = { onShareArticle(article) },
+                                            onDismiss = { onDismissArticle(article.id) },
+                                            onImageLongPress = onImageLongPress,
+                                            onLinkRightClick = onLinkRightClick
+                                        )
+                                    }
+                                }
+                                repeat((feedColumns - rowArticles.size).coerceAtLeast(0)) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    } else {
+                        displayedArticles.forEachIndexed { idx, article ->
+                            NewsCompactListCard(
+                                article = article,
+                                index = idx,
+                                isLiked = article.id in likedArticleIds,
+                                cardColor = cardColor,
+                                cardBorder = cardBorder,
+                                onOpen = { onOpenArticle(article.url) },
+                                onLike = { onToggleLike(article.id) },
+                                onShare = { onShareArticle(article) },
+                                onDismiss = { onDismissArticle(article.id) },
+                                onImageLongPress = onImageLongPress,
+                                onLinkRightClick = onLinkRightClick
+                            )
+                        }
                     }
                 }
 
                 StartFeedTab.BILDLICH -> {
-                    displayedArticles.forEachIndexed { idx, article ->
-                        BildlichPortraitCard(
-                            article = article,
-                            index = idx,
-                            isLiked = article.id in likedArticleIds,
-                            cardColor = cardColor,
-                            cardBorder = cardBorder,
-                            onOpen = { onOpenArticle(article.url) },
-                            onLike = { onToggleLike(article.id) },
-                            onShare = { onShareArticle(article) },
-                            onDismiss = { onDismissArticle(article.id) },
-                            onImageLongPress = onImageLongPress
-                        )
+                    if (feedColumns > 1) {
+                        displayedArticles.chunked(feedColumns).forEachIndexed { rowIdx, rowArticles ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                rowArticles.forEachIndexed { colIdx, article ->
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        BildlichPortraitCard(
+                                            article = article,
+                                            index = rowIdx * feedColumns + colIdx,
+                                            isLiked = article.id in likedArticleIds,
+                                            cardColor = cardColor,
+                                            cardBorder = cardBorder,
+                                            onOpen = { onOpenArticle(article.url) },
+                                            onLike = { onToggleLike(article.id) },
+                                            onShare = { onShareArticle(article) },
+                                            onDismiss = { onDismissArticle(article.id) },
+                                            onImageLongPress = onImageLongPress,
+                                            onLinkRightClick = onLinkRightClick
+                                        )
+                                    }
+                                }
+                                repeat((feedColumns - rowArticles.size).coerceAtLeast(0)) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    } else {
+                        displayedArticles.forEachIndexed { idx, article ->
+                            BildlichPortraitCard(
+                                article = article,
+                                index = idx,
+                                isLiked = article.id in likedArticleIds,
+                                cardColor = cardColor,
+                                cardBorder = cardBorder,
+                                onOpen = { onOpenArticle(article.url) },
+                                onLike = { onToggleLike(article.id) },
+                                onShare = { onShareArticle(article) },
+                                onDismiss = { onDismissArticle(article.id) },
+                                onImageLongPress = onImageLongPress,
+                                onLinkRightClick = onLinkRightClick
+                            )
+                        }
                     }
                 }
 
@@ -708,12 +840,21 @@ private fun ForYouFeaturedCard(
     onLike: () -> Unit,
     onShare: () -> Unit,
     onDismiss: () -> Unit,
-    onImageLongPress: (String, String?) -> Unit = { _, _ -> }
+    onImageLongPress: (String, String?) -> Unit = { _, _ -> },
+    onLinkRightClick: (String, String) -> Unit = { _, _ -> }
 ) {
     val accent = Color(article.topic.accentHex)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .oretmDesktopHoverBorder(
+                shape = RoundedCornerShape(20.dp),
+                hoverColor = accent.copy(alpha = 0.72f)
+            )
+            .oretmRightClick {
+                if (article.imageUrl.isNotBlank()) onImageLongPress(article.imageUrl, article.url)
+                else onLinkRightClick(article.url, article.title)
+            }
             .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onOpen)
             .testTag("discover_article_$index"),
@@ -988,12 +1129,21 @@ private fun NewsCompactListCard(
     onLike: () -> Unit,
     onShare: () -> Unit,
     onDismiss: () -> Unit,
-    onImageLongPress: (String, String?) -> Unit = { _, _ -> }
+    onImageLongPress: (String, String?) -> Unit = { _, _ -> },
+    onLinkRightClick: (String, String) -> Unit = { _, _ -> }
 ) {
     val accent = Color(article.topic.accentHex)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .oretmDesktopHoverBorder(
+                shape = RoundedCornerShape(20.dp),
+                hoverColor = accent.copy(alpha = 0.72f)
+            )
+            .oretmRightClick {
+                if (article.imageUrl.isNotBlank()) onImageLongPress(article.imageUrl, article.url)
+                else onLinkRightClick(article.url, article.title)
+            }
             .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onOpen)
             .testTag("discover_article_$index"),
@@ -1086,11 +1236,21 @@ private fun BildlichPortraitCard(
     onLike: () -> Unit,
     onShare: () -> Unit,
     onDismiss: () -> Unit,
-    onImageLongPress: (String, String?) -> Unit = { _, _ -> }
+    onImageLongPress: (String, String?) -> Unit = { _, _ -> },
+    onLinkRightClick: (String, String) -> Unit = { _, _ -> }
 ) {
+    val accent = Color(article.topic.accentHex)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .oretmDesktopHoverBorder(
+                shape = RoundedCornerShape(24.dp),
+                hoverColor = accent.copy(alpha = 0.72f)
+            )
+            .oretmRightClick {
+                if (article.imageUrl.isNotBlank()) onImageLongPress(article.imageUrl, article.url)
+                else onLinkRightClick(article.url, article.title)
+            }
             .clip(RoundedCornerShape(24.dp))
             .clickable(onClick = onOpen)
             .testTag("discover_article_$index"),

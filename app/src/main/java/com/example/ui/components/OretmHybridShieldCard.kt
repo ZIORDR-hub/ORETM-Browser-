@@ -85,7 +85,7 @@ fun OretmHybridShieldCard(
     ) {
         Surface(
             modifier = Modifier
-                .widthIn(max = 600.dp)
+                .widthIn(max = LocalDesktopMaxWidth.current)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
                 .clickable(onClick = onOpenShieldSettings)

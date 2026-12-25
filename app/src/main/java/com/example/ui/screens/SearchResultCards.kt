@@ -51,6 +51,7 @@ import com.example.data.model.SearchInstantAnswer
 import com.example.data.model.SearchProductResult
 import com.example.data.model.SearchResultItem
 import com.example.data.model.SearchVideoResult
+import com.example.ui.components.oretmDesktopHoverBorder
 import com.example.ui.icons.OretmIcons
 import com.example.ui.icons.OretmMenuIcons
 import com.example.ui.icons.OretmRichIcons
@@ -375,9 +376,14 @@ internal fun SearchImageGridCard(
     onLongPress: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val hoverAccent = LocalOretmColors.current.accent
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
+            .oretmDesktopHoverBorder(
+                shape = RoundedCornerShape(16.dp),
+                hoverColor = hoverAccent.copy(alpha = 0.75f)
+            )
             .oretmImageLongPress(onLongPress = onLongPress)
             .clickable(onClick = onClick)
             .testTag("search_image_card"),

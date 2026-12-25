@@ -14,6 +14,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,6 +99,7 @@ import com.example.ui.components.StartWidgetsSection
 import com.example.ui.components.OretmGlobalWallpaperBackdrop
 import com.example.ui.components.iridescentSheenOverlay
 import com.example.ui.components.iridescentShimmerBorder
+import com.example.ui.components.oretmRightClick
 import com.example.ui.components.resolveGlassCardColor
 import com.example.ui.icons.OretmIcons
 import com.example.ui.icons.OretmMenuIcons
@@ -169,11 +171,17 @@ fun StartPageScreen(
     onClearDataOneTap: () -> Unit = {},
     onOpenRegionPicker: () -> Unit = {},
     onImageLongPress: (String, String?) -> Unit = { _, _ -> },
+    onPageRightClick: () -> Unit = {},
+    onLinkRightClick: (String, String) -> Unit = { _, _ -> },
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val ext = LocalOretmColors.current
     val strings = LocalAppStrings.current
+    val isDesktop = com.example.ui.components.LocalIsDesktopLayout.current
+    val desktopMaxWidth = com.example.ui.components.LocalDesktopMaxWidth.current
+    val heroSearchMaxWidth = if (isDesktop) 820.dp else 600.dp
+    val bookmarksPerPage = if (isDesktop) 10 else 5
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
 
@@ -250,6 +258,10 @@ fun StartPageScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .let { base ->
+                if (isDesktop) base.oretmRightClick(onRightClick = onPageRightClick)
+                else base
+            }
     ) {
         // 1. Unified Wallpaper Layer (blur, saturation, and breathable dim scrim)
         OretmGlobalWallpaperBackdrop(
@@ -303,7 +315,7 @@ fun StartPageScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .widthIn(max = 600.dp)
+                            .widthIn(max = heroSearchMaxWidth)
                             .fillMaxWidth()
                             .padding(top = 12.dp, bottom = 22.dp),
                         contentAlignment = Alignment.Center
@@ -371,7 +383,7 @@ fun StartPageScreen(
                     animated = isRichAnimated,
                     cornerRadiusDp = cornerRadius,
                     modifier = Modifier
-                        .widthIn(max = 600.dp)
+                        .widthIn(max = heroSearchMaxWidth)
                         .fillMaxWidth()
                         .padding(bottom = 18.dp)
                 ) {
@@ -397,17 +409,17 @@ fun StartPageScreen(
                 }
             }
 
-            // Single Horizontal Row of 5 Quick Bookmark Icons + Page Indicator Dots
+            // Single Horizontal Row of Quick Bookmark Icons (5 mobile / up to 10 desktop) + Page Indicator Dots
             item(key = "quick_bookmarks_single_row") {
-                val pages = remember(quickBookmarks) {
+                val pages = remember(quickBookmarks, bookmarksPerPage) {
                     if (quickBookmarks.isEmpty()) listOf(emptyList())
-                    else quickBookmarks.chunked(5)
+                    else quickBookmarks.chunked(bookmarksPerPage)
                 }
                 val pagerState = rememberPagerState(pageCount = { pages.size })
 
                 Column(
                     modifier = Modifier
-                        .widthIn(max = 600.dp)
+                        .widthIn(max = if (isDesktop) 1080.dp else 600.dp)
                         .fillMaxWidth()
                         .padding(bottom = 18.dp)
                         .testTag("quick_bookmarks_row"),
@@ -435,7 +447,7 @@ fun StartPageScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            val remaining = 5 - pageItems.size
+                            val remaining = bookmarksPerPage - pageItems.size
                             if (remaining > 0) {
                                 // First empty slot is a clean "+" add bookmark tile
                                 AddBookmarkSlotTile(
@@ -497,7 +509,7 @@ fun StartPageScreen(
                 item(key = "mini_radio_pill") {
                     Surface(
                         modifier = Modifier
-                            .widthIn(max = 600.dp)
+                            .widthIn(max = desktopMaxWidth)
                             .fillMaxWidth()
                             .padding(bottom = 12.dp)
                             .clip(RoundedCornerShape(18.dp))
@@ -582,7 +594,7 @@ fun StartPageScreen(
 
                     // New System Widget 1: Calendar
                     item(key = "widgets_calendar_card") {
-                        Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+                        Box(modifier = Modifier.widthIn(max = desktopMaxWidth).fillMaxWidth()) {
                             CalendarWidgetCard(
                                 events = settings.resolvedCalendarEvents(),
                                 cardColor = cardColor,
@@ -596,7 +608,7 @@ fun StartPageScreen(
 
                     // New System Widget 2: Call Notes
                     item(key = "widgets_call_notes_card") {
-                        Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+                        Box(modifier = Modifier.widthIn(max = desktopMaxWidth).fillMaxWidth()) {
                             CallNotesWidgetCard(
                                 notes = settings.resolvedCallNotes(),
                                 cardColor = cardColor,
@@ -611,7 +623,7 @@ fun StartPageScreen(
                     // Quick Action Strip: Radio FM, World TV, Notes, Themes, Widgets
                     item(key = "widgets_quick_actions") {
                         Column(
-                            modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+                            modifier = Modifier.widthIn(max = desktopMaxWidth).fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
@@ -784,7 +796,8 @@ fun StartPageScreen(
                             onDismissArticle = onDismissArticle,
                             onOpenChannelManager = onOpenChannelManager,
                             onOpenRegionPicker = onOpenRegionPicker,
-                            onImageLongPress = onImageLongPress
+                            onImageLongPress = onImageLongPress,
+                            onLinkRightClick = onLinkRightClick
                         )
                     }
                 }
@@ -982,42 +995,69 @@ private fun SingleRowBookmarkTile(
     val (brandPrimary, brandSecondary) = remember(item.url, accentStart, accentEnd) {
         OretmIcons.quickSiteBrandColors(item.url, accentStart, accentEnd)
     }
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .combinedClickable(
-                onClick = onOpen,
-                onLongClick = onDelete
-            )
-            .padding(vertical = 2.dp)
-            .testTag("bookmark_tile_${item.title}"),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        com.example.ui.icons.OretmStyledIconTile(
-            brandColor = brandPrimary,
-            brandSecondary = brandSecondary,
-            baseSize = 48.dp
-        ) { glyphTint, _ ->
-            OretmIcons.QuickSiteGlyph(
-                url = item.url,
-                title = item.title,
-                tint = glyphTint,
-                size = 26.dp
+    val tileHover = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val isHovered by tileHover.collectIsHoveredAsState()
+    var showTileMenu by remember(item.id) { mutableStateOf(false) }
+
+    Box(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(
+                    if (isHovered) Color.White.copy(alpha = if (hasBackdrop) 0.10f else 0.06f)
+                    else Color.Transparent
+                )
+                .oretmRightClick { showTileMenu = true }
+                .combinedClickable(
+                    interactionSource = tileHover,
+                    indication = androidx.compose.foundation.LocalIndication.current,
+                    onClick = onOpen,
+                    onLongClick = { showTileMenu = true }
+                )
+                .padding(vertical = 4.dp, horizontal = 2.dp)
+                .testTag("bookmark_tile_${item.title}"),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            com.example.ui.icons.OretmStyledIconTile(
+                brandColor = brandPrimary,
+                brandSecondary = brandSecondary,
+                baseSize = 48.dp
+            ) { glyphTint, _ ->
+                OretmIcons.QuickSiteGlyph(
+                    url = item.url,
+                    title = item.title,
+                    tint = glyphTint,
+                    size = 26.dp
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = if (hasBackdrop) Color.White.copy(alpha = 0.90f)
+                else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = item.title,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium
-            ),
-            color = if (hasBackdrop) Color.White.copy(alpha = 0.90f)
-            else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
+        androidx.compose.material3.DropdownMenu(
+            expanded = showTileMenu,
+            onDismissRequest = { showTileMenu = false }
+        ) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text("Открыть сайт") },
+                onClick = { showTileMenu = false; onOpen() }
+            )
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text("Удалить с панели") },
+                onClick = { showTileMenu = false; onDelete() }
+            )
+        }
     }
 }
 
@@ -1028,11 +1068,18 @@ private fun AddBookmarkSlotTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val hoverSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val isHovered by hoverSource.collectIsHoveredAsState()
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 2.dp)
+            .background(if (isHovered) Color.White.copy(alpha = 0.08f) else Color.Transparent)
+            .clickable(
+                interactionSource = hoverSource,
+                indication = androidx.compose.foundation.LocalIndication.current,
+                onClick = onClick
+            )
+            .padding(vertical = 4.dp, horizontal = 2.dp)
             .testTag("add_quick_bookmark_button"),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

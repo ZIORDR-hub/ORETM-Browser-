@@ -34,7 +34,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,6 +78,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -274,6 +284,7 @@ fun OretmBrowserApp(
     var floatingPillDismissedUrl by remember { mutableStateOf<String?>(null) }
     var zenModeEnabled by remember { mutableStateOf(false) }
     var zoomLoupeEnabled by remember { mutableStateOf(false) }
+    var desktopSidebarExpanded by remember { mutableStateOf(true) }
     var contextMenuTarget by remember { mutableStateOf<com.example.ui.components.BrowserContextTarget?>(null) }
     var previewImageUrl by remember { mutableStateOf<String?>(null) }
     var activePrintWebView by remember { mutableStateOf<android.webkit.WebView?>(null) }
@@ -456,7 +467,98 @@ fun OretmBrowserApp(
             else viewModel.goBack()
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .onPreviewKeyEvent { ev ->
+                    if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when {
+                        ev.isCtrlPressed && ev.key == Key.T -> {
+                            viewModel.openNewTab(isIncognito = false)
+                            true
+                        }
+                        ev.isCtrlPressed && ev.key == Key.W -> {
+                            viewModel.closeTab(activeTab.id)
+                            true
+                        }
+                        ev.isCtrlPressed && ev.key == Key.Tab -> {
+                            viewModel.switchAdjacentTab(if (ev.isShiftPressed) -1 else 1)
+                            true
+                        }
+                        ev.isCtrlPressed && ev.key == Key.L -> {
+                            viewModel.requestAddressBarFocus()
+                            true
+                        }
+                        ev.isCtrlPressed && ev.key == Key.R -> {
+                            viewModel.reloadActiveTab(bypassCache = true)
+                            true
+                        }
+                        ev.isCtrlPressed && ev.isShiftPressed && ev.key == Key.N -> {
+                            runWithBiometricGate(com.example.data.local.BiometricGateTarget.INCOGNITO) {
+                                viewModel.openNewTab(isIncognito = true)
+                            }
+                            true
+                        }
+                        ev.isCtrlPressed && ev.key == Key.D -> {
+                            viewModel.toggleAddBookmarkDialog(true)
+                            true
+                        }
+                        ev.isCtrlPressed && ev.key == Key.H -> {
+                            viewModel.openUnifiedLibrary(1)
+                            true
+                        }
+                        ev.isCtrlPressed && ev.key == Key.J -> {
+                            viewModel.openUnifiedLibrary(2)
+                            true
+                        }
+                        ev.key == Key.Escape -> {
+                            when {
+                                previewImageUrl != null -> { previewImageUrl = null; true }
+                                contextMenuTarget != null -> { contextMenuTarget = null; true }
+                                findInPageState.isVisible -> { viewModel.closeFindInPage(); true }
+                                showQuickMenu -> { viewModel.toggleQuickMenu(false); true }
+                                showToolsSheet -> { showToolsSheet = false; true }
+                                else -> false
+                            }
+                        }
+                        ev.isAltPressed && ev.key == Key.DirectionLeft -> {
+                            if (!activeTab.isHome) {
+                                viewModel.goBack()
+                                true
+                            } else false
+                        }
+                        ev.isAltPressed && ev.key == Key.DirectionRight -> {
+                            if (!activeTab.isHome) {
+                                viewModel.goForward()
+                                true
+                            } else false
+                        }
+                        else -> false
+                    }
+                }
+        ) {
+            val isDesktopLayout = maxWidth >= com.example.ui.components.DESKTOP_BREAKPOINT_DP
+            val desktopMaxWidth = if (isDesktopLayout) {
+                com.example.ui.components.DESKTOP_MAX_CONTAINER_WIDTH
+            } else 600.dp
+            val desktopImageColumns = when {
+                maxWidth >= 1440.dp -> 6
+                maxWidth >= 1200.dp -> 5
+                maxWidth >= 1024.dp -> 4
+                else -> 2
+            }
+            val desktopFeedColumns = when {
+                maxWidth >= 1440.dp -> 4
+                maxWidth >= 1024.dp -> 3
+                else -> 1
+            }
+
+            CompositionLocalProvider(
+                com.example.ui.components.LocalIsDesktopLayout provides isDesktopLayout,
+                com.example.ui.components.LocalDesktopMaxWidth provides desktopMaxWidth,
+                com.example.ui.components.LocalDesktopImageColumns provides desktopImageColumns,
+                com.example.ui.components.LocalDesktopFeedColumns provides desktopFeedColumns
+            ) {
             if (!isSettingsLoaded) {
                 Box(
                     modifier = Modifier
@@ -495,7 +597,7 @@ fun OretmBrowserApp(
                     SnackbarHost(
                         hostState = snackbarHostState,
                         modifier = Modifier.padding(
-                            bottom = if (activeTab.isHome && !homeSearchActive && settings.addressBarPosition == AddressBarPosition.BOTTOM) {
+                            bottom = if (!isDesktopLayout && activeTab.isHome && !homeSearchActive && settings.addressBarPosition == AddressBarPosition.BOTTOM) {
                                 68.dp
                             } else 0.dp
                         )
@@ -503,51 +605,106 @@ fun OretmBrowserApp(
                 },
                 topBar = {
                     Column {
-                        AnimatedVisibility(visible = settings.addressBarPosition == AddressBarPosition.TOP && showScaffoldAddressBar && !zenModeEnabled) {
-                            Surface(
-                                color = ext.barBackground,
-                                tonalElevation = 4.dp,
-                                border = BorderStroke(1.dp, ext.glassBorder)
-                            ) {
-                                Box(
-                                    modifier = Modifier.windowInsetsPadding(
-                                        WindowInsets.safeDrawing.only(
-                                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-                                        )
-                                    )
+                        if (isDesktopLayout && !zenModeEnabled) {
+                            com.example.ui.components.DesktopTabBar(
+                                tabs = tabs,
+                                activeTabId = activeTab.id,
+                                sidebarExpanded = desktopSidebarExpanded,
+                                onToggleSidebar = { desktopSidebarExpanded = !desktopSidebarExpanded },
+                                onSelectTab = viewModel::selectTab,
+                                onCloseTab = viewModel::closeTab,
+                                onNewTab = { viewModel.openNewTab(isIncognito = false) },
+                                onNewIncognitoTab = {
+                                    runWithBiometricGate(com.example.data.local.BiometricGateTarget.INCOGNITO) {
+                                        viewModel.openNewTab(isIncognito = true)
+                                    }
+                                },
+                                onDuplicateTab = { tabToDup ->
+                                    if (tabToDup.isHome) {
+                                        viewModel.openNewTab(isIncognito = tabToDup.isIncognito)
+                                    } else {
+                                        viewModel.openNewTab(isIncognito = tabToDup.isIncognito, url = tabToDup.url)
+                                    }
+                                }
+                            )
+                            com.example.ui.components.DesktopOmniboxAndBookmarksBar(
+                                tab = activeTab,
+                                searchEngine = settings.searchEngine,
+                                shieldLevel = settings.shieldLevel,
+                                vpnActive = vpnState.isConnected,
+                                bookmarks = quickBookmarks,
+                                sidebarExpanded = desktopSidebarExpanded,
+                                focusSignal = focusAddressBarSignal,
+                                onBack = viewModel::goBack,
+                                onForward = viewModel::goForward,
+                                onReload = { viewModel.reloadActiveTab(bypassCache = true) },
+                                onHome = viewModel::goHome,
+                                onNavigate = { query ->
+                                    homeSearchActive = false
+                                    navigateHardened(query)
+                                },
+                                onOpenLens = { viewModel.openScreen(BrowserOverlayScreen.LENS_SCANNER) },
+                                onOpenVpn = {
+                                    runWithBiometricGate(com.example.data.local.BiometricGateTarget.VPN) {
+                                        viewModel.openScreen(BrowserOverlayScreen.VPN)
+                                    }
+                                },
+                                onOpenSiteLock = { showSiteLockSheet = true },
+                                onToggleSidebar = { desktopSidebarExpanded = !desktopSidebarExpanded },
+                                onOpenMenu = { viewModel.toggleQuickMenu(true) },
+                                onAddBookmark = { viewModel.toggleAddBookmarkDialog(true) },
+                                onOpenBookmark = viewModel::handleBannerOrSpecialUrl,
+                                onRightClickBookmark = { bm ->
+                                    contextMenuTarget = com.example.ui.components.BrowserContextTarget.Link(bm.url, bm.title)
+                                }
+                            )
+                        } else {
+                            AnimatedVisibility(visible = settings.addressBarPosition == AddressBarPosition.TOP && showScaffoldAddressBar && !zenModeEnabled) {
+                                Surface(
+                                    color = ext.barBackground,
+                                    tonalElevation = 4.dp,
+                                    border = BorderStroke(1.dp, ext.glassBorder)
                                 ) {
-                                    BrowserAddressBar(
-                                        tab = activeTab,
-                                        searchEngine = settings.searchEngine,
-                                        shieldLevel = settings.shieldLevel,
-                                        voiceEnabled = settings.voiceSuggestionsEnabled,
-                                        addressBarShape = settings.addressBarShape,
-                                        focusSignal = focusAddressBarSignal,
-                                        searchHistory = searchHistory,
-                                        onRemoveSearchHistoryItem = viewModel::removeSearchHistoryItem,
-                                        onClearSearchHistory = viewModel::clearSearchHistory,
-                                        onSelectSearchEngine = viewModel::setSearchEngine,
-                                        onNavigate = { query ->
-                                            homeSearchActive = false
-                                            navigateHardened(query)
-                                        },
-                                        onReload = { viewModel.reloadActiveTab(bypassCache = true) },
-                                        onVoiceSearch = { viewModel.toggleVoiceSearch(true) },
-                                        onOpenLens = { viewModel.openScreen(BrowserOverlayScreen.LENS_SCANNER) },
-                                        onOpenQrOrCustomize = {
-                                            if (activeTab.isHome) viewModel.openScreen(BrowserOverlayScreen.CUSTOMIZATION)
-                                            else viewModel.toggleQrShare(true)
-                                        },
-                                        onSwipeTab = viewModel::switchAdjacentTab,
-                                        onOpenTabs = { viewModel.openScreen(BrowserOverlayScreen.TABS) },
-                                        onOpenSiteLock = { showSiteLockSheet = true }
-                                    )
+                                    Box(
+                                        modifier = Modifier.windowInsetsPadding(
+                                            WindowInsets.safeDrawing.only(
+                                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                                            )
+                                        )
+                                    ) {
+                                        BrowserAddressBar(
+                                            tab = activeTab,
+                                            searchEngine = settings.searchEngine,
+                                            shieldLevel = settings.shieldLevel,
+                                            voiceEnabled = settings.voiceSuggestionsEnabled,
+                                            addressBarShape = settings.addressBarShape,
+                                            focusSignal = focusAddressBarSignal,
+                                            searchHistory = searchHistory,
+                                            onRemoveSearchHistoryItem = viewModel::removeSearchHistoryItem,
+                                            onClearSearchHistory = viewModel::clearSearchHistory,
+                                            onSelectSearchEngine = viewModel::setSearchEngine,
+                                            onNavigate = { query ->
+                                                homeSearchActive = false
+                                                navigateHardened(query)
+                                            },
+                                            onReload = { viewModel.reloadActiveTab(bypassCache = true) },
+                                            onVoiceSearch = { viewModel.toggleVoiceSearch(true) },
+                                            onOpenLens = { viewModel.openScreen(BrowserOverlayScreen.LENS_SCANNER) },
+                                            onOpenQrOrCustomize = {
+                                                if (activeTab.isHome) viewModel.openScreen(BrowserOverlayScreen.CUSTOMIZATION)
+                                                else viewModel.toggleQrShare(true)
+                                            },
+                                            onSwipeTab = viewModel::switchAdjacentTab,
+                                            onOpenTabs = { viewModel.openScreen(BrowserOverlayScreen.TABS) },
+                                            onOpenSiteLock = { showSiteLockSheet = true }
+                                        )
+                                    }
                                 }
                             }
                         }
                         AnimatedVisibility(visible = findInPageState.isVisible) {
                             Box(
-                                modifier = if (settings.addressBarPosition == AddressBarPosition.BOTTOM) {
+                                modifier = if (!isDesktopLayout && settings.addressBarPosition == AddressBarPosition.BOTTOM) {
                                     Modifier.statusBarsPadding()
                                 } else Modifier
                             ) {
@@ -579,7 +736,7 @@ fun OretmBrowserApp(
                     }
                 },
                 bottomBar = {
-                    AnimatedVisibility(visible = !zenModeEnabled) {
+                    AnimatedVisibility(visible = !zenModeEnabled && !isDesktopLayout) {
                         Surface(
                             color = ext.barBackground.copy(alpha = if (settings.optimizedModeEnabled) 0.96f else 0.84f),
                             tonalElevation = 6.dp,
@@ -639,10 +796,38 @@ fun OretmBrowserApp(
                     }
                 }
             ) { innerPadding ->
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                ) {
+                    if (isDesktopLayout && !zenModeEnabled) {
+                        com.example.ui.components.DesktopSidebarDrawer(
+                            visible = desktopSidebarExpanded,
+                            zoomLoupeEnabled = zoomLoupeEnabled,
+                            eyeCareEnabled = eyeCareEnabled,
+                            vpnActive = vpnState.isConnected,
+                            onOpenAssistant = viewModel::openAssistantSheet,
+                            onOpenRadioFm = { viewModel.openScreen(BrowserOverlayScreen.RADIO_FM) },
+                            onOpenWorldTv = { viewModel.openScreen(BrowserOverlayScreen.WORLD_TV) },
+                            onToggleLoupe = { zoomLoupeEnabled = !zoomLoupeEnabled },
+                            onToggleEyeCare = toggleEyeCare,
+                            onOpenVpn = {
+                                runWithBiometricGate(com.example.data.local.BiometricGateTarget.VPN) {
+                                    viewModel.openScreen(BrowserOverlayScreen.VPN)
+                                }
+                            },
+                            onOpenDownloads = { viewModel.openUnifiedLibrary(2) },
+                            onOpenBookmarks = { viewModel.openUnifiedLibrary(0) },
+                            onOpenHistory = { viewModel.openUnifiedLibrary(1) },
+                            onOpenFiles = { viewModel.openScreen(BrowserOverlayScreen.FILE_EXPLORER) },
+                            onOpenSettings = { viewModel.openScreen(BrowserOverlayScreen.SETTINGS) }
+                        )
+                    }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
                 ) {
                     if (activeTab.isHome) {
                         ThemeAmbientBackdrop(
@@ -686,6 +871,15 @@ fun OretmBrowserApp(
                             onSelectNewsRegion = viewModel::selectNewsRegion,
                             onOpenChannelManager = { viewModel.openScreen(BrowserOverlayScreen.CHANNEL_MANAGER) },
                             onRefreshNewsFeed = { viewModel.refreshNewsFeed(forceClearCache = true) },
+                            onPageRightClick = {
+                                contextMenuTarget = com.example.ui.components.BrowserContextTarget.PageBackground(
+                                    pageUrl = activeTab.url,
+                                    pageTitle = activeTab.title.ifBlank { "ORETM Browser" }
+                                )
+                            },
+                            onLinkRightClick = { linkUrl, label ->
+                                contextMenuTarget = com.example.ui.components.BrowserContextTarget.Link(linkUrl, label)
+                            },
                             onShareArticle = { article -> shareLink(article.title, article.url) },
                             onToggleLikeArticle = viewModel::toggleLikeArticle,
                             onDismissArticle = viewModel::dismissArticle,
@@ -754,6 +948,7 @@ fun OretmBrowserApp(
                             onActiveWebViewChanged = { wv -> activePrintWebView = wv }
                         )
                     }
+                }
                 }
             }
 
@@ -1913,6 +2108,7 @@ fun OretmBrowserApp(
                         { pendingBiometricGate = null }
                     } else null
                 )
+            }
             }
             }
         }

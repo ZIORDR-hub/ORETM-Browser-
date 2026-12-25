@@ -1,0 +1,116 @@
+name: Build ORETM Browser Windows (.exe)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify web dist folder exists
+        shell: bash
+        run: |
+          if [ ! -d "dist" ]; then
+            echo "ERROR: 'dist/' directory not found. Add your built web bundle in dist/ before packaging Electron .exe."
+            exit 1
+          fi
+
+      - name: Prepare Electron wrapper and build ORETM-Browser-Windows.exe
+        shell: bash
+        run: |
+          mkdir -p electron-build
+          cat << 'EOF' > electron-build/main.js
+          const { app, BrowserWindow, shell } = require('electron');
+          const path = require('path');
+
+          function createWindow() {
+            const win = new BrowserWindow({
+              width: 1440,
+              height: 900,
+              minWidth: 1024,
+              minHeight: 680,
+              title: 'ORETM Browser',
+              autoHideMenuBar: true,
+              backgroundColor: '#0B1020',
+              webPreferences: {
+                contextIsolation: true,
+                nodeIntegration: false,
+                sandbox: true
+              }
+            });
+            win.loadFile(path.join(__dirname, 'dist', 'index.html'));
+            win.webContents.setWindowOpenHandler(({ url }) => {
+              if (url.startsWith('https://') || url.startsWith('http://')) {
+                shell.openExternal(url);
+              }
+              return { action: 'deny' };
+            });
+          }
+
+          app.whenReady().then(() => {
+            createWindow();
+            app.on('activate', () => {
+              if (BrowserWindow.getAllWindows().length === 0) createWindow();
+            });
+          });
+
+          app.on('window-all-closed', () => {
+            if (process.platform !== 'darwin') app.quit();
+          });
+          EOF
+
+          cp -r dist electron-build/dist
+
+          cat << 'EOF' > electron-build/package.json
+          {
+            "name": "oretm-browser-desktop",
+            "version": "1.1.0",
+            "description": "ORETM Browser Desktop (ZIORDR Studio)",
+            "main": "main.js",
+            "author": "ZIORDR Studio",
+            "build": {
+              "appId": "com.ziordr.oretmbrowser.desktop",
+              "productName": "ORETM Browser",
+              "directories": {
+                "output": "release"
+              },
+              "files": [
+                "main.js",
+                "dist/**/*"
+              ],
+              "win": {
+                "target": [
+                  {
+                    "target": "portable",
+                    "arch": ["x64"]
+                  }
+                ],
+                "artifactName": "ORETM-Browser-Windows.exe"
+              }
+            }
+          }
+          EOF
+
+          cd electron-build
+          npm install --no-audit --no-fund electron electron-builder
+          npx electron-builder --win portable --x64
+
+      - name: Upload ORETM-Browser-Windows.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORETM-Browser-Windows
+          path: electron-build/release/ORETM-Browser-Windows.exe
+          if-no-files-found: error
