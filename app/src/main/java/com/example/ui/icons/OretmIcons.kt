@@ -121,7 +121,7 @@ object OretmIcons {
                     .size(size * 0.84f)
                     .scale(pulse)
                     .clip(CircleShape)
-                    .border(1.dp, ext.glassBorder, CircleShape)
+                    .border(1.5.dp, Color(0xFFB5DCFF).copy(alpha = 0.72f), CircleShape)
             )
         }
     }
@@ -156,146 +156,157 @@ object OretmIcons {
         val mono = IconStyleEngine.isOutlineMono(config.style)
         val paletteTint = if (config.palette.isMulticolor) tint else Color(config.palette.primaryHex)
         Canvas(modifier = modifier.requiredSize(size).aspectRatio(1f)) {
-            val w = this.size.width
-            val h = this.size.height
-            val sw = (w * 0.14f).coerceAtLeast(1.8.dp.toPx())
-            val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val u = minOf(this.size.width, this.size.height) / 24f
+            val ox = (this.size.width - u * 24f) / 2f
+            val oy = (this.size.height - u * 24f) / 2f
+            fun px(v: Float) = ox + v * u
+            fun py(v: Float) = oy + v * u
+            fun pt(x: Float, y: Float) = Offset(px(x), py(y))
+            fun sw(v: Float) = (v * u).coerceAtLeast(1.1f)
+            val stroke = Stroke(width = sw(1.9f), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val c = pt(12f, 12f)
             when (engine) {
                 SearchEngine.ORETM -> {
-                    val c = Offset(w * 0.5f, h * 0.5f)
                     if (!mono) {
                         drawCircle(
                             brush = Brush.radialGradient(
-                                listOf(Color(0xFF818CF8).copy(alpha = 0.35f), Color.Transparent),
+                                listOf(Color(0xFF93C5FD).copy(alpha = 0.38f), Color.Transparent),
                                 center = c,
-                                radius = w * 0.52f
+                                radius = 11.2f * u
                             ),
-                            radius = w * 0.52f,
+                            radius = 11.2f * u,
                             center = c
                         )
                         drawCircle(
                             brush = Brush.linearGradient(
-                                listOf(Color(0xFF6366F1), Color(0xFF0EA5E9))
+                                listOf(Color(0xFF60A5FA), Color(0xFF2563EB)),
+                                start = pt(3f, 3f),
+                                end = pt(21f, 21f)
                             ),
-                            radius = w * 0.42f,
+                            radius = 9.0f * u,
                             center = c
                         )
-                        drawCircle(Color.White, w * 0.20f, c, style = Stroke(width = w * 0.11f))
+                        drawCircle(Color.White.copy(alpha = 0.92f), 4.2f * u, c, style = Stroke(width = sw(1.8f)))
+                        drawCircle(Color.White.copy(alpha = 0.55f), 1.3f * u, pt(8.6f, 7.6f))
                     } else {
-                        drawCircle(paletteTint, w * 0.36f, c, style = stroke)
-                        drawCircle(paletteTint, w * 0.10f, c)
+                        drawCircle(paletteTint, 8.2f * u, c, style = stroke)
+                        drawCircle(paletteTint, 2.2f * u, c)
                     }
                 }
                 SearchEngine.GOOGLE -> {
-                    val arcTopLeft = Offset(w * 0.16f, h * 0.16f)
-                    val arcSize = Size(w * 0.68f, h * 0.68f)
-                    val gStroke = Stroke(width = w * 0.17f, cap = StrokeCap.Butt)
+                    val arcTopLeft = pt(4.0f, 4.0f)
+                    val arcSize = Size(16.0f * u, 16.0f * u)
+                    val gStroke = Stroke(width = sw(3.8f), cap = StrokeCap.Butt)
                     if (!mono && config.palette.isMulticolor) {
-                        // Subtle glow halo
                         drawCircle(
                             brush = Brush.radialGradient(
-                                listOf(Color(0xFF4285F4).copy(alpha = 0.22f), Color.Transparent),
-                                center = Offset(w * 0.5f, h * 0.5f),
-                                radius = w * 0.52f
+                                listOf(Color(0xFF4285F4).copy(alpha = 0.18f), Color.Transparent),
+                                center = c,
+                                radius = 11.2f * u
                             ),
-                            radius = w * 0.52f,
-                            center = Offset(w * 0.5f, h * 0.5f)
+                            radius = 11.2f * u,
+                            center = c
                         )
                         drawArc(Color(0xFFEA4335), -145f, 108f, false, arcTopLeft, arcSize, style = gStroke)
                         drawArc(Color(0xFFFBBC05), 140f, 75f, false, arcTopLeft, arcSize, style = gStroke)
                         drawArc(Color(0xFF34A853), 40f, 102f, false, arcTopLeft, arcSize, style = gStroke)
                         drawArc(Color(0xFF4285F4), -6f, 48f, false, arcTopLeft, arcSize, style = gStroke)
-                        drawLine(Color(0xFF4285F4), Offset(w * 0.50f, h * 0.50f), Offset(w * 0.88f, h * 0.50f), w * 0.16f, StrokeCap.Butt)
-                        drawArc(Color.White.copy(alpha = 0.35f), -135f, 55f, false, Offset(w * 0.20f, h * 0.20f), Size(w * 0.60f, h * 0.60f), style = Stroke(width = w * 0.04f, cap = StrokeCap.Round))
+                        drawLine(Color(0xFF4285F4), pt(12.0f, 12.0f), pt(21.4f, 12.0f), sw(3.7f), StrokeCap.Butt)
+                        drawArc(Color.White.copy(alpha = 0.36f), -138f, 52f, false, pt(4.8f, 4.8f), Size(14.4f * u, 14.4f * u), style = Stroke(width = sw(0.85f), cap = StrokeCap.Round))
                     } else {
                         drawArc(paletteTint, -35f, -280f, false, arcTopLeft, arcSize, style = gStroke)
-                        drawLine(paletteTint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.86f, h * 0.50f), w * 0.15f, StrokeCap.Round)
+                        drawLine(paletteTint, pt(12.0f, 12.0f), pt(21.0f, 12.0f), sw(3.5f), StrokeCap.Round)
                     }
                 }
                 SearchEngine.DUCKDUCKGO -> {
-                    val c = Offset(w * 0.5f, h * 0.5f)
                     if (!mono) {
-                        drawCircle(Brush.verticalGradient(listOf(Color(0xFFFF7A59), Color(0xFFDE5833))), w * 0.44f, c)
-                        drawCircle(Color.White, w * 0.24f, Offset(w * 0.46f, h * 0.48f))
+                        drawCircle(Brush.verticalGradient(listOf(Color(0xFFFF8060), Color(0xFFDE5833)), startY = py(2f), endY = py(22f)), 9.6f * u, c)
+                        drawCircle(Color.White, 5.2f * u, pt(11.1f, 11.7f))
                         val beak = Path().apply {
-                            moveTo(w * 0.54f, h * 0.46f); lineTo(w * 0.80f, h * 0.42f); lineTo(w * 0.74f, h * 0.58f); close()
+                            moveTo(px(13.0f), py(11.0f))
+                            lineTo(px(19.2f), py(10.0f))
+                            lineTo(px(17.7f), py(13.8f))
+                            close()
                         }
                         drawPath(beak, Color(0xFFFBBF24))
-                        drawCircle(Color(0xFF0F172A), w * 0.055f, Offset(w * 0.42f, h * 0.42f))
+                        drawCircle(Color(0xFF0F172A), 1.25f * u, pt(10.2f, 10.1f))
+                        drawCircle(Color.White.copy(alpha = 0.45f), 1.1f * u, pt(8.0f, 6.2f))
                     } else {
-                        drawCircle(paletteTint, w * 0.38f, c, style = stroke)
+                        drawCircle(paletteTint, 8.6f * u, c, style = stroke)
+                        drawCircle(paletteTint, 1.4f * u, pt(10.5f, 10.5f))
                     }
                 }
                 SearchEngine.YANDEX -> {
                     if (!mono) {
-                        drawCircle(Brush.verticalGradient(listOf(Color(0xFFFF5A4E), Color(0xFFDC2626))), w * 0.44f, Offset(w * 0.5f, h * 0.5f))
+                        drawCircle(Brush.verticalGradient(listOf(Color(0xFFFF6255), Color(0xFFDC2626)), startY = py(2f), endY = py(22f)), 9.6f * u, c)
+                        drawCircle(Color.White.copy(alpha = 0.30f), 1.4f * u, pt(8.2f, 6.6f))
                     }
                     val yaColor = if (mono) paletteTint else Color.White
                     val ya = Path().apply {
-                        moveTo(w * 0.64f, h * 0.76f)
-                        lineTo(w * 0.64f, h * 0.24f)
-                        lineTo(w * 0.44f, h * 0.24f)
-                        cubicTo(w * 0.28f, h * 0.24f, w * 0.28f, h * 0.50f, w * 0.46f, h * 0.50f)
-                        lineTo(w * 0.64f, h * 0.50f)
-                        moveTo(w * 0.48f, h * 0.50f)
-                        lineTo(w * 0.32f, h * 0.76f)
+                        moveTo(px(15.2f), py(17.8f))
+                        lineTo(px(15.2f), py(6.2f))
+                        lineTo(px(10.8f), py(6.2f))
+                        cubicTo(px(6.8f), py(6.2f), px(6.8f), py(12.2f), px(11.0f), py(12.2f))
+                        lineTo(px(15.2f), py(12.2f))
+                        moveTo(px(11.6f), py(12.2f))
+                        lineTo(px(7.6f), py(17.8f))
                     }
-                    drawPath(ya, yaColor, style = Stroke(width = w * 0.11f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(ya, yaColor, style = Stroke(width = sw(2.3f), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
                 SearchEngine.BING -> {
                     val bing = Path().apply {
-                        moveTo(w * 0.28f, h * 0.16f)
-                        lineTo(w * 0.28f, h * 0.78f)
-                        lineTo(w * 0.54f, h * 0.88f)
-                        lineTo(w * 0.78f, h * 0.64f)
-                        lineTo(w * 0.46f, h * 0.48f)
-                        lineTo(w * 0.58f, h * 0.34f)
+                        moveTo(px(6.8f), py(3.4f))
+                        lineTo(px(6.8f), py(18.6f))
+                        lineTo(px(13.0f), py(21.0f))
+                        lineTo(px(18.8f), py(15.2f))
+                        lineTo(px(11.0f), py(11.4f))
+                        lineTo(px(14.0f), py(8.0f))
                         close()
                     }
                     if (!mono) {
-                        drawPath(bing, Brush.linearGradient(listOf(Color(0xFF22D3EE), Color(0xFF0284C7))))
-                        drawPath(bing, Color.White.copy(alpha = 0.35f), style = Stroke(width = 0.9.dp.toPx()))
+                        drawPath(bing, Brush.linearGradient(listOf(Color(0xFF38BDF8), Color(0xFF0284C7)), start = pt(6f, 3f), end = pt(19f, 21f)))
+                        drawPath(bing, Color.White.copy(alpha = 0.42f), style = Stroke(width = sw(0.95f), join = StrokeJoin.Round))
                     } else {
                         drawPath(bing, paletteTint, style = stroke)
                     }
                 }
                 SearchEngine.BRAVE -> {
                     val shield = Path().apply {
-                        moveTo(w * 0.50f, h * 0.12f)
-                        lineTo(w * 0.84f, h * 0.26f)
-                        lineTo(w * 0.75f, h * 0.72f)
-                        lineTo(w * 0.50f, h * 0.88f)
-                        lineTo(w * 0.25f, h * 0.72f)
-                        lineTo(w * 0.16f, h * 0.26f)
+                        moveTo(px(12.0f), py(2.8f))
+                        lineTo(px(19.8f), py(6.0f))
+                        lineTo(px(17.8f), py(17.0f))
+                        lineTo(px(12.0f), py(21.2f))
+                        lineTo(px(6.2f), py(17.0f))
+                        lineTo(px(4.2f), py(6.0f))
                         close()
                     }
                     if (!mono) {
-                        drawPath(shield, Brush.verticalGradient(listOf(Color(0xFFFB923C), Color(0xFFEA580C), Color(0xFFDC2626))))
-                        drawPath(shield, Color.White.copy(alpha = 0.45f), style = Stroke(width = 0.9.dp.toPx()))
-                        drawCircle(Color.White, w * 0.12f, Offset(w * 0.50f, h * 0.48f))
+                        drawPath(shield, Brush.verticalGradient(listOf(Color(0xFFFB923C), Color(0xFFEA580C), Color(0xFFDC2626)), startY = py(2.8f), endY = py(21.2f)))
+                        drawPath(shield, Color.White.copy(alpha = 0.46f), style = Stroke(width = sw(0.95f), join = StrokeJoin.Round))
+                        drawCircle(Color.White, 2.7f * u, pt(12.0f, 11.4f))
                     } else {
                         drawPath(shield, paletteTint, style = stroke)
                     }
                 }
                 SearchEngine.STARTPAGE -> {
-                    val lensCenter = Offset(w * 0.44f, h * 0.44f)
+                    val lensCenter = pt(10.6f, 10.6f)
                     if (!mono) {
-                        drawCircle(paletteTint.copy(alpha = 0.25f), w * 0.27f, lensCenter)
+                        drawCircle(paletteTint.copy(alpha = 0.22f), 6.2f * u, lensCenter)
                     }
-                    drawCircle(paletteTint, w * 0.26f, lensCenter, style = stroke)
-                    drawLine(paletteTint, Offset(w * 0.63f, h * 0.63f), Offset(w * 0.84f, h * 0.84f), sw, StrokeCap.Round)
-                    drawCircle(if (mono) paletteTint else Color.White, w * 0.08f, lensCenter)
+                    drawCircle(paletteTint, 6.0f * u, lensCenter, style = stroke)
+                    drawLine(paletteTint, pt(15.2f, 15.2f), pt(20.2f, 20.2f), sw(2.1f), StrokeCap.Round)
+                    drawCircle(if (mono) paletteTint else Color.White, 1.8f * u, lensCenter)
                 }
                 SearchEngine.ECOSIA -> {
                     val leaf = Path().apply {
-                        moveTo(w * 0.22f, h * 0.78f)
-                        cubicTo(w * 0.20f, h * 0.32f, w * 0.52f, h * 0.14f, w * 0.82f, h * 0.18f)
-                        cubicTo(w * 0.82f, h * 0.56f, w * 0.62f, h * 0.80f, w * 0.22f, h * 0.78f)
+                        moveTo(px(5.2f), py(18.8f))
+                        cubicTo(px(4.6f), py(7.8f), px(12.4f), py(3.4f), px(19.6f), py(4.4f))
+                        cubicTo(px(19.6f), py(13.6f), px(14.8f), py(19.2f), px(5.2f), py(18.8f))
                         close()
                     }
                     if (!mono) {
-                        drawPath(leaf, Brush.linearGradient(listOf(Color(0xFF4ADE80), Color(0xFF059669))))
-                        drawLine(Color.White.copy(alpha = 0.72f), Offset(w * 0.24f, h * 0.76f), Offset(w * 0.64f, h * 0.38f), 1.3.dp.toPx(), StrokeCap.Round)
+                        drawPath(leaf, Brush.linearGradient(listOf(Color(0xFF4ADE80), Color(0xFF059669)), start = pt(5f, 19f), end = pt(19f, 4f)))
+                        drawLine(Color.White.copy(alpha = 0.78f), pt(5.8f, 18.2f), pt(15.2f, 9.2f), sw(1.5f), StrokeCap.Round)
                     } else {
                         drawPath(leaf, paletteTint, style = stroke)
                     }

@@ -127,7 +127,9 @@ enum class NewsTopic(val displayName: String, val accentHex: Long, val isChannel
     CINEMA("Кино", 0xFFEC4899),
     ECONOMY("Экономика", 0xFFF59E0B),
     LOCAL("Локальные", 0xFF06B6D4),
-    WEATHER("Погода", 0xFF0EA5E9)
+    WEATHER("Погода", 0xFF0EA5E9),
+    HUMOR_POSTS("Юмор и Посты", 0xFFF59E0B),
+    PHOTO_COLLECTION("Фотоподборки", 0xFFEC4899)
 }
 
 enum class NewsWorldRegion(

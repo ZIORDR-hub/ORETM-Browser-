@@ -173,6 +173,8 @@ fun StartPageScreen(
     onImageLongPress: (String, String?) -> Unit = { _, _ -> },
     onPageRightClick: () -> Unit = {},
     onLinkRightClick: (String, String) -> Unit = { _, _ -> },
+    onSaveArticleBookmark: (String, String) -> Unit = { _, _ -> },
+    onDiscussArticleInAi: (DiscoverArticle, List<String>) -> Unit = { _, _ -> },
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -797,7 +799,9 @@ fun StartPageScreen(
                             onOpenChannelManager = onOpenChannelManager,
                             onOpenRegionPicker = onOpenRegionPicker,
                             onImageLongPress = onImageLongPress,
-                            onLinkRightClick = onLinkRightClick
+                            onLinkRightClick = onLinkRightClick,
+                            onSaveBookmark = onSaveArticleBookmark,
+                            onDiscussInAi = onDiscussArticleInAi
                         )
                     }
                 }

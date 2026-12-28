@@ -1334,7 +1334,7 @@ class MainActivityLaunchTest {
         composeRule.onNodeWithTag("menu_settings").performScrollTo().performClick()
         waitForTag("settings_lazy_column")
         composeRule.onNodeWithTag("settings_lazy_column").performScrollToNode(hasTestTag("settings_default_browser_row"))
-        composeRule.onNodeWithTag("settings_default_browser_row").performClick()
+        composeRule.onNodeWithTag("settings_default_browser_row").performScrollTo().performClick()
         waitForTag("default_browser_dialog")
         composeRule.onNodeWithTag("default_browser_toggle_switch").performScrollTo().performClick()
         composeRule.waitForIdle()

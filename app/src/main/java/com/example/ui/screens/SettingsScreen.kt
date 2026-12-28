@@ -15,12 +15,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -66,7 +68,9 @@ import com.example.data.local.SiteExceptionEntity
 import com.example.data.model.AddressBarPosition
 import com.example.data.model.AppLanguageOption
 import com.example.data.model.BrowserSettings
+import com.example.data.model.BrowserThemeMode
 import com.example.data.model.CookiePolicy
+import com.example.data.model.IconVisualStyle
 import com.example.data.model.LocalAppStrings
 import com.example.data.model.LocalizationCatalog
 import com.example.data.model.RegionOption
@@ -906,130 +910,15 @@ private fun MainAyuStyleSettingsPage(
                         }
                     }
                 } else {
-                    // 1. Аккаунт и Синхронизация
-                    item {
-                        SettingsDepartmentHeader(title = "1. Аккаунт и Синхронизация")
-                        DarkSettingsGroupCard {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 68.dp)
-                                    .clickable { onNavigateSubPage(SettingsSubPage.ACCOUNT_SYNC) }
-                                    .padding(horizontal = 16.dp, vertical = 14.dp)
-                                    .testTag("settings_account_card"),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(settings.accountProvider.accentHex)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = settings.accountName.take(1).uppercase().ifBlank { "O" },
-                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                        color = Color.White
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = settings.accountName,
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = ext.textPrimary
-                                    )
-                                    Text(
-                                        text = "${settings.accountProvider.displayName} • ${settings.accountEmail}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = ext.textSecondary
-                                    )
-                                }
-                                Text(
-                                    text = if (settings.isSignedIn) settings.accountProvider.badgeCode else "Войти",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = ext.accent
-                                )
-                            }
-                            androidx.compose.material3.HorizontalDivider(
-                                modifier = Modifier.padding(start = 66.dp, end = 16.dp),
-                                thickness = 0.6.dp,
-                                color = ext.border.copy(alpha = 0.35f)
-                            )
-                            DarkSettingsRow(
-                                title = strings.autofillLabel,
-                                subtitle = "Сохранённые пароли, адреса и способы оплаты",
-                                valueText = "$credentialsCount",
-                                badgeColor = Color(0xFFD99448),
-                                badgeIcon = { OretmMenuIcons.KeyPassword(size = 18.dp, tint = Color.White) },
-                                testTag = "settings_autofill_row",
-                                onClick = { onNavigateSubPage(SettingsSubPage.AUTOFILL) }
-                            )
-                            DarkSettingsRow(
-                                title = "Бэкап и экспорт",
-                                subtitle = "Сохранение закладок, тем и обоев в JSON",
-                                valueText = "JSON",
-                                badgeColor = Color(0xFF4CA882),
-                                badgeIcon = { OretmIcons.Download(size = 18.dp, tint = Color.White) },
-                                showDivider = false,
-                                testTag = "settings_backup_row",
-                                onClick = { onNavigateSubPage(SettingsSubPage.BACKUP_EXPORT) }
-                            )
-                        }
-                    }
+                    val themeCount = BrowserThemeMode.entries.size
+                    val iconPackCount = IconVisualStyle.entries.size
+                    val totalLanguagesCount = LocalizationCatalog.languages.size
+                    val featuredLangCodes = listOf("RU", "EN", "DE", "TR", "KZ", "UZ", "ZH", "ES", "FR", "JA", "KO")
+                    val extraLanguagesCount = (totalLanguagesCount - featuredLangCodes.size).coerceAtLeast(0)
 
-                    // 2. Внешний вид и Кастомизация
+                    // 1. Поиск и движок
                     item {
-                        SettingsDepartmentHeader(title = "2. Внешний вид и Кастомизация")
-                        DarkSettingsGroupCard(
-                            containerColor = ext.bgCard.copy(alpha = if (ext.isDark) 0.90f else 0.96f),
-                            borderColor = ext.accent.copy(alpha = 0.38f)
-                        ) {
-                            DarkSettingsRow(
-                                title = strings.customizationCardTitle,
-                                subtitle = "Темы, обои, шрифты, стили карточек и 15 наборов иконок",
-                                valueText = settings.themeMode.displayName,
-                                badgeColor = Color(0xFF7D6AD6),
-                                badgeIcon = { OretmIcons.Palette(size = 18.dp, tint = Color.White) },
-                                testTag = "settings_open_customization",
-                                trailing = {
-                                    OretmIcons.ArrowForward(size = 15.dp, tint = ext.accent)
-                                },
-                                onClick = onOpenCustomization
-                            )
-                            DarkSettingsRow(
-                                title = strings.addressBarLabel,
-                                subtitle = "Расположение панели поиска на экране",
-                                valueText = settings.addressBarPosition.displayName,
-                                badgeColor = Color(0xFFD99448),
-                                badgeIcon = { OretmMenuIcons.DesktopSite(size = 18.dp, tint = Color.White) },
-                                testTag = "settings_address_bar_row",
-                                onClick = { showAddressPosPicker = true }
-                            )
-                            DarkSettingsRow(
-                                title = "Жесты и управление",
-                                subtitle = "Свайпы вкладок, Pull-to-Refresh и тактильный отклик",
-                                badgeColor = Color(0xFF4B94C9),
-                                badgeIcon = { OretmIcons.Refresh(size = 18.dp, tint = Color.White) },
-                                testTag = "settings_gestures_row",
-                                onClick = { onNavigateSubPage(SettingsSubPage.GESTURES_CONTROLS) }
-                            )
-                            DarkSettingsRow(
-                                title = strings.accessibilityLabel,
-                                subtitle = "Масштаб шрифта, контраст и режим чтения",
-                                valueText = "${settings.textZoomPercent}%",
-                                badgeColor = Color(0xFF6675C9),
-                                badgeIcon = { OretmMenuIcons.AccessibilityIcon(size = 18.dp, tint = Color.White) },
-                                showDivider = false,
-                                testTag = "settings_accessibility_row",
-                                onClick = { onNavigateSubPage(SettingsSubPage.ACCESSIBILITY) }
-                            )
-                        }
-                    }
-
-                    // 3. Поиск, Вкладки и Лента
-                    item {
-                        SettingsDepartmentHeader(title = "3. Поиск, Вкладки и Лента")
+                        SettingsDepartmentHeader(title = "1. Поиск и движок")
                         DarkSettingsGroupCard {
                             DarkSettingsRow(
                                 title = strings.searchEngineLabel,
@@ -1043,25 +932,26 @@ private fun MainAyuStyleSettingsPage(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 56.dp)
                                     .clickable { onOpenSearchEngineOnLaunchChange(!settings.openSearchEngineOnLaunch) }
-                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                                    .padding(horizontal = 16.dp, vertical = 10.dp)
                                     .testTag("settings_open_search_on_launch_row"),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Открывать поисковик как основной экран",
+                                        text = "Открывать поисковик при запуске",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = LocalOretmColors.current.textPrimary
+                                        color = ext.textPrimary
                                     )
                                     Text(
                                         text = if (settings.openSearchEngineOnLaunch && settings.searchEngine.homeUrl.isNotBlank()) {
-                                            "При запуске откроется ${settings.searchEngine.displayName}"
+                                            "Стартует ${settings.searchEngine.displayName}"
                                         } else {
                                             "Показывается стартовая страница ORETM"
                                         },
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = LocalOretmColors.current.textSecondary
+                                        color = ext.textSecondary
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -1072,44 +962,122 @@ private fun MainAyuStyleSettingsPage(
                                     modifier = Modifier.testTag("settings_open_search_on_launch_switch")
                                 )
                             }
-                            DarkSettingsRow(
-                                title = strings.tabsLabel,
-                                subtitle = "Автозакрытие, группы и подтверждение закрытия",
-                                valueText = settings.tabAutoClose.displayName,
-                                badgeColor = Color(0xFF5386D4),
-                                badgeIcon = { OretmMenuIcons.TabGroup(size = 18.dp, tint = Color.White) },
-                                testTag = "settings_tabs_row",
-                                onClick = { onNavigateSubPage(SettingsSubPage.TABS_SETTINGS) }
+                            androidx.compose.material3.HorizontalDivider(
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp),
+                                thickness = 0.6.dp,
+                                color = ext.border.copy(alpha = 0.35f)
                             )
                             DarkSettingsRow(
-                                title = strings.homePageWidgetsLabel,
-                                subtitle = "Настройка порядка и состава виджетов стартовой ленты",
-                                valueText = "${settings.resolvedWidgetSlots().count { it.enabled }} вкл.",
-                                badgeColor = Color(0xFF4CA882),
+                                title = strings.addressBarLabel,
+                                subtitle = "Расположение панели поиска на экране",
+                                valueText = settings.addressBarPosition.displayName,
+                                badgeColor = Color(0xFFD99448),
+                                badgeIcon = { OretmMenuIcons.DesktopSite(size = 18.dp, tint = Color.White) },
+                                testTag = "settings_address_bar_row",
+                                onClick = { showAddressPosPicker = true }
+                            )
+                            DarkSettingsRow(
+                                title = "Умный поиск и быстрые ответы",
+                                subtitle = "Калькулятор, погода, валюты, переводчик и живые подсказки",
+                                valueText = "ВКЛ",
+                                valueColor = Color(0xFF10B981),
+                                badgeColor = Color(0xFF10B981),
                                 badgeIcon = { OretmMenuIcons.SparkleAi(size = 18.dp, tint = Color.White) },
-                                testTag = "settings_widgets_row",
-                                onClick = { onNavigateSubPage(SettingsSubPage.WIDGETS_MANAGER) }
-                            )
-                            DarkSettingsRow(
-                                title = "Библиотека",
-                                subtitle = "Единый раздел истории, закладок и сохранённых материалов",
-                                badgeColor = Color(0xFF4B94C9),
-                                badgeIcon = { OretmMenuIcons.LibraryBooks(size = 18.dp, tint = Color.White) },
                                 showDivider = false,
-                                testTag = "settings_library_row",
-                                onClick = onOpenUnifiedLibrary
+                                testTag = "settings_smart_search_info_row",
+                                onClick = {
+                                    onShowMessage("Умный поиск активен: введите «2+2», «погода», «100 usd в rub» или «переведи hello»")
+                                }
                             )
                         }
                     }
 
-                    // 4. Приватность, Родительский контроль и VPN
+                    // 2. Внешний вид и 15+ тем
                     item {
-                        SettingsDepartmentHeader(title = "4. Приватность, Родительский контроль и VPN")
+                        SettingsDepartmentHeader(title = "2. Внешний вид и 15+ тем")
+                        DarkSettingsGroupCard(
+                            containerColor = ext.bgCard.copy(alpha = if (ext.isDark) 0.90f else 0.96f),
+                            borderColor = ext.accent.copy(alpha = 0.42f)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(onClick = onOpenCustomization)
+                                    .background(ext.accent.copy(alpha = if (ext.isDark) 0.14f else 0.08f))
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                                    .testTag("settings_open_customization"),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(Color(0xFF7D6AD6)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    OretmIcons.Palette(size = 22.dp, tint = Color.White)
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = strings.customizationCardTitle,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = ext.textPrimary
+                                    )
+                                    Text(
+                                        text = "$themeCount тем • $iconPackCount наборов иконок • обои и шрифты",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ext.textSecondary
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = ext.accent.copy(alpha = 0.18f)
+                                    ) {
+                                        Text(
+                                            text = settings.themeMode.displayName,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = ext.accent,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                                OretmIcons.ArrowForward(size = 16.dp, tint = ext.accent)
+                            }
+                            androidx.compose.material3.HorizontalDivider(
+                                thickness = 0.6.dp,
+                                color = ext.border.copy(alpha = 0.35f)
+                            )
+                            DarkSettingsRow(
+                                title = strings.accessibilityLabel,
+                                subtitle = "Масштаб шрифта, контраст и режим чтения",
+                                valueText = "${settings.textZoomPercent}%",
+                                badgeColor = Color(0xFF6675C9),
+                                badgeIcon = { OretmMenuIcons.AccessibilityIcon(size = 18.dp, tint = Color.White) },
+                                testTag = "settings_accessibility_row",
+                                onClick = { onNavigateSubPage(SettingsSubPage.ACCESSIBILITY) }
+                            )
+                            DarkSettingsRow(
+                                title = "Жесты и управление",
+                                subtitle = "Свайпы вкладок, Pull-to-Refresh и тактильный отклик",
+                                badgeColor = Color(0xFF4B94C9),
+                                badgeIcon = { OretmIcons.Refresh(size = 18.dp, tint = Color.White) },
+                                showDivider = false,
+                                testTag = "settings_gestures_row",
+                                onClick = { onNavigateSubPage(SettingsSubPage.GESTURES_CONTROLS) }
+                            )
+                        }
+                    }
+
+                    // 3. Приватность и блокировка рекламы/трекеров
+                    item {
+                        SettingsDepartmentHeader(title = "3. Приватность и блокировка рекламы/трекеров")
                         DarkSettingsGroupCard {
                             DarkSettingsRow(
                                 title = strings.privacySecurityLabel,
-                                subtitle = "Shield, трекеры, возрастной фильтр и PIN-контроль",
-                                valueText = "Shield (${settings.totalBlockedEver})",
+                                subtitle = "ORETM Shield, трекеры, возрастной фильтр и PIN-контроль",
+                                valueText = "${settings.totalBlockedEver} блок.",
+                                valueColor = Color(0xFF10B981),
                                 badgeColor = Color(0xFF4CA882),
                                 badgeIcon = { OretmIcons.Shield(size = 18.dp, tint = Color.White, useGradient = false) },
                                 testTag = "settings_privacy_focus_row",
@@ -1146,57 +1114,100 @@ private fun MainAyuStyleSettingsPage(
                                 subtitle = "Камера, микрофон, геолокация и JavaScript",
                                 badgeColor = Color(0xFF4D9BA8),
                                 badgeIcon = { OretmMenuIcons.SiteSettings(size = 18.dp, tint = Color.White) },
-                                showDivider = false,
                                 testTag = "settings_site_settings_row",
                                 onClick = { onNavigateSubPage(SettingsSubPage.SITE_SETTINGS) }
+                            )
+                            DarkSettingsRow(
+                                title = strings.autofillLabel,
+                                subtitle = "Сохранённые пароли, адреса и способы оплаты",
+                                valueText = "$credentialsCount",
+                                badgeColor = Color(0xFFD99448),
+                                badgeIcon = { OretmMenuIcons.KeyPassword(size = 18.dp, tint = Color.White) },
+                                showDivider = false,
+                                testTag = "settings_autofill_row",
+                                onClick = { onNavigateSubPage(SettingsSubPage.AUTOFILL) }
                             )
                         }
                     }
 
-                    // 5. Система, Язык, Регион и Память
+                    // 4. Управление вкладками
                     item {
-                        SettingsDepartmentHeader(title = "5. Система, Язык, Регион и Память")
+                        SettingsDepartmentHeader(title = "4. Управление вкладками")
                         DarkSettingsGroupCard {
                             DarkSettingsRow(
-                                title = strings.languageLabel,
-                                subtitle = "Язык интерфейса и встроенного переводчика",
-                                valueText = activeLanguage.nameRu,
-                                badgeColor = Color(0xFF7D6AD6),
-                                badgeIcon = { OretmMenuIcons.TranslateIcon(size = 18.dp, tint = Color.White) },
-                                testTag = "settings_languages_row",
-                                onClick = { onNavigateSubPage(SettingsSubPage.LANGUAGES) }
+                                title = strings.tabsLabel,
+                                subtitle = "Автозакрытие, группы и подтверждение закрытия",
+                                valueText = settings.tabAutoClose.displayName,
+                                badgeColor = Color(0xFF5386D4),
+                                badgeIcon = { OretmMenuIcons.TabGroup(size = 18.dp, tint = Color.White) },
+                                testTag = "settings_tabs_row",
+                                onClick = { onNavigateSubPage(SettingsSubPage.TABS_SETTINGS) }
                             )
                             DarkSettingsRow(
-                                title = strings.regionLabel,
-                                subtitle = "Погода, новости и основная валюта региона",
-                                valueText = settings.region.formattedLabel,
-                                badgeColor = Color(0xFF4D9BA8),
-                                badgeIcon = { OretmMenuIcons.RegionGlobe(size = 18.dp, tint = Color.White) },
-                                testTag = "settings_region_row",
-                                onClick = { onNavigateSubPage(SettingsSubPage.REGION_PICKER) }
+                                title = strings.homePageWidgetsLabel,
+                                subtitle = "Конструктор виджетов стартовой страницы и ленты",
+                                valueText = "${settings.resolvedWidgetSlots().count { it.enabled }} вкл.",
+                                badgeColor = Color(0xFF4CA882),
+                                badgeIcon = { OretmMenuIcons.SparkleAi(size = 18.dp, tint = Color.White) },
+                                testTag = "settings_widgets_row",
+                                onClick = { onNavigateSubPage(SettingsSubPage.WIDGETS_MANAGER) }
                             )
                             DarkSettingsRow(
-                                title = strings.notificationsLabel,
-                                subtitle = "Оповещения от сайтов и статус загрузок",
-                                valueText = if (settings.siteNotificationsEnabled) "ВКЛ" else "Тихо",
-                                badgeColor = Color(0xFFC96A7B),
-                                badgeIcon = { OretmMenuIcons.Bell(size = 18.dp, tint = Color.White) },
-                                testTag = "settings_notifications_row",
-                                onClick = { onNavigateSubPage(SettingsSubPage.NOTIFICATIONS) }
+                                title = "Библиотека",
+                                subtitle = "Единый раздел истории, закладок и сохранённых материалов",
+                                badgeColor = Color(0xFF4B94C9),
+                                badgeIcon = { OretmMenuIcons.LibraryBooks(size = 18.dp, tint = Color.White) },
+                                testTag = "settings_library_row",
+                                onClick = onOpenUnifiedLibrary
                             )
-                            DarkSettingsRow(
-                                title = strings.defaultBrowserLabel,
-                                subtitle = if (isDefaultBrowserMarked) {
-                                    "Установлен по умолчанию"
-                                } else {
-                                    "Открывать ссылки по умолчанию в ORETM Browser"
-                                },
-                                valueText = if (isDefaultBrowserMarked) "Основной" else null,
-                                badgeColor = if (isDefaultBrowserMarked) Color(0xFF10B981) else Color(0xFF4572C9),
-                                badgeIcon = { OretmMenuIcons.DefaultBrowser(size = 18.dp, tint = Color.White) },
-                                testTag = "settings_default_browser_row",
-                                onClick = openDefaultBrowserSettings
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 66.dp)
+                                    .clickable { onNavigateSubPage(SettingsSubPage.ACCOUNT_SYNC) }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                                    .testTag("settings_account_card"),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(settings.accountProvider.accentHex)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = settings.accountName.take(1).uppercase().ifBlank { "O" },
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = Color.White
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = settings.accountName,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = ext.textPrimary
+                                    )
+                                    Text(
+                                        text = "${settings.accountProvider.displayName} • ${settings.accountEmail}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ext.textSecondary
+                                    )
+                                }
+                                Text(
+                                    text = if (settings.isSignedIn) settings.accountProvider.badgeCode else "Войти",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = ext.accent
+                                )
+                            }
+                        }
+                    }
+
+                    // 5. Загрузки и кэш
+                    item {
+                        SettingsDepartmentHeader(title = "5. Загрузки и кэш")
+                        DarkSettingsGroupCard {
                             DarkSettingsRow(
                                 title = strings.downloadsLabel,
                                 subtitle = "Папка сохранения и история загрузок",
@@ -1224,6 +1235,37 @@ private fun MainAyuStyleSettingsPage(
                                 onClick = { onNavigateSubPage(SettingsSubPage.POWER_PERFORMANCE) }
                             )
                             DarkSettingsRow(
+                                title = "Бэкап и экспорт",
+                                subtitle = "Сохранение закладок, тем и обоев в JSON",
+                                valueText = "JSON",
+                                badgeColor = Color(0xFF4CA882),
+                                badgeIcon = { OretmIcons.Download(size = 18.dp, tint = Color.White) },
+                                testTag = "settings_backup_row",
+                                onClick = { onNavigateSubPage(SettingsSubPage.BACKUP_EXPORT) }
+                            )
+                            DarkSettingsRow(
+                                title = strings.notificationsLabel,
+                                subtitle = "Оповещения от сайтов и статус загрузок",
+                                valueText = if (settings.siteNotificationsEnabled) "ВКЛ" else "Тихо",
+                                badgeColor = Color(0xFFC96A7B),
+                                badgeIcon = { OretmMenuIcons.Bell(size = 18.dp, tint = Color.White) },
+                                testTag = "settings_notifications_row",
+                                onClick = { onNavigateSubPage(SettingsSubPage.NOTIFICATIONS) }
+                            )
+                            DarkSettingsRow(
+                                title = strings.defaultBrowserLabel,
+                                subtitle = if (isDefaultBrowserMarked) {
+                                    "Установлен по умолчанию"
+                                } else {
+                                    "Открывать ссылки по умолчанию в ORETM Browser"
+                                },
+                                valueText = if (isDefaultBrowserMarked) "Основной" else null,
+                                badgeColor = if (isDefaultBrowserMarked) Color(0xFF10B981) else Color(0xFF4572C9),
+                                badgeIcon = { OretmMenuIcons.DefaultBrowser(size = 18.dp, tint = Color.White) },
+                                testTag = "settings_default_browser_row",
+                                onClick = openDefaultBrowserSettings
+                            )
+                            DarkSettingsRow(
                                 title = "Лаборатория ORETM",
                                 subtitle = "Экспериментальные функции и плавная физика 60 FPS",
                                 valueText = "Beta",
@@ -1236,25 +1278,116 @@ private fun MainAyuStyleSettingsPage(
                         }
                     }
 
-                    // 6. О приложении ZIORDR Studio
+                    // 6. 11 языков и О студии ZIORDR Studio
                     item {
-                        SettingsDepartmentHeader(title = "6. О приложении ZIORDR Studio")
+                        SettingsDepartmentHeader(title = "6. 11 языков и О студии ZIORDR Studio")
                         DarkSettingsGroupCard {
                             DarkSettingsRow(
-                                title = strings.aboutAppLabel,
-                                subtitle = "ORETM Browser • ZIORDR Studio",
-                                valueText = "3.3.0",
+                                title = strings.languageLabel,
+                                subtitle = "Интерфейс и встроенный переводчик • всего $totalLanguagesCount яз.",
+                                valueText = activeLanguage.nameRu,
                                 badgeColor = Color(0xFF7D6AD6),
-                                badgeIcon = {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.ic_launcher_art),
-                                        contentDescription = "ORETM Logo",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.size(22.dp).clip(CircleShape)
+                                badgeIcon = { OretmMenuIcons.TranslateIcon(size = 18.dp, tint = Color.White) },
+                                showDivider = false,
+                                testTag = "settings_languages_row",
+                                onClick = { onNavigateSubPage(SettingsSubPage.LANGUAGES) }
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                featuredLangCodes.forEach { code ->
+                                    val isCurrent = activeLanguage.code.equals(code, ignoreCase = true)
+                                    Surface(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable { onNavigateSubPage(SettingsSubPage.LANGUAGES) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (isCurrent) ext.accent.copy(alpha = 0.20f) else ext.bgElevated.copy(alpha = 0.85f),
+                                        border = BorderStroke(
+                                            width = 0.8.dp,
+                                            color = if (isCurrent) ext.accent.copy(alpha = 0.65f) else ext.glassBorder
+                                        )
+                                    ) {
+                                        Text(
+                                            text = code,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium
+                                            ),
+                                            color = if (isCurrent) ext.accent else ext.textSecondary,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                                if (extraLanguagesCount > 0) {
+                                    Surface(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable { onNavigateSubPage(SettingsSubPage.LANGUAGES) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = ext.accent.copy(alpha = 0.12f)
+                                    ) {
+                                        Text(
+                                            text = "+$extraLanguagesCount",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = ext.accent,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            androidx.compose.material3.HorizontalDivider(
+                                modifier = Modifier.padding(start = 66.dp, end = 16.dp),
+                                thickness = 0.6.dp,
+                                color = ext.border.copy(alpha = 0.35f)
+                            )
+                            DarkSettingsRow(
+                                title = strings.regionLabel,
+                                subtitle = "Погода, новости и основная валюта региона",
+                                valueText = settings.region.formattedLabel,
+                                badgeColor = Color(0xFF4D9BA8),
+                                badgeIcon = { OretmMenuIcons.RegionGlobe(size = 18.dp, tint = Color.White) },
+                                testTag = "settings_region_row",
+                                onClick = { onNavigateSubPage(SettingsSubPage.REGION_PICKER) }
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onNavigateSubPage(SettingsSubPage.ABOUT_BROWSER) }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                                    .testTag("settings_about_row"),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_launcher_art),
+                                    contentDescription = "ORETM Browser Globe Logo",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(CircleShape)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "ORETM Browser • ZIORDR Studio",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = ext.textPrimary
                                     )
-                                },
-                                testTag = "settings_about_row",
-                                onClick = { onNavigateSubPage(SettingsSubPage.ABOUT_BROWSER) }
+                                    Text(
+                                        text = "Версия 3.3.0 • Быстрый, приватный, адаптивный",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ext.textSecondary
+                                    )
+                                }
+                                OretmIcons.ArrowForward(size = 15.dp, tint = ext.accent)
+                            }
+                            androidx.compose.material3.HorizontalDivider(
+                                modifier = Modifier.padding(start = 66.dp, end = 16.dp),
+                                thickness = 0.6.dp,
+                                color = ext.border.copy(alpha = 0.35f)
                             )
                             DarkSettingsRow(
                                 title = strings.helpFeedbackLabel,

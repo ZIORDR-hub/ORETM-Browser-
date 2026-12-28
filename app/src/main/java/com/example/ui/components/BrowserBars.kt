@@ -62,12 +62,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.local.BookmarkEntity
 import com.example.data.model.AddressBarShapeStyle
 import com.example.data.model.BrowserTab
+import com.example.data.model.CurrencyRatesInfo
 import com.example.data.model.FindInPageState
 import com.example.data.model.LocalAppStrings
 import com.example.data.model.SearchEngine
 import com.example.data.model.ShieldLevel
+import com.example.data.model.WeatherInfo
 import com.example.ui.icons.OretmIcons
 import com.example.ui.icons.OretmMenuIcons
 import com.example.ui.icons.OretmRichIcons
@@ -93,6 +96,13 @@ fun BrowserAddressBar(
     onSwipeTab: (Int) -> Unit,
     onOpenTabs: () -> Unit = {},
     onOpenSiteLock: () -> Unit = {},
+    weatherInfo: WeatherInfo = WeatherInfo(),
+    currencyRatesInfo: CurrencyRatesInfo = CurrencyRatesInfo(),
+    bookmarks: List<BookmarkEntity> = emptyList(),
+    onOpenCalculator: () -> Unit = {},
+    onOpenTranslator: () -> Unit = {},
+    onOpenCurrency: () -> Unit = {},
+    onShowMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ext = LocalOretmColors.current
@@ -113,12 +123,6 @@ fun BrowserAddressBar(
         label = "addr_reload_spin"
     )
 
-    val filteredHistory = remember(searchHistory, textValue) {
-        val q = textValue.trim().lowercase()
-        if (q.isEmpty()) searchHistory.take(5)
-        else searchHistory.filter { it.lowercase().contains(q) && !it.equals(q, ignoreCase = true) }.take(5)
-    }
-
     LaunchedEffect(focusSignal) {
         if (focusSignal > 0) {
             runCatching { focusRequester.requestFocus() }
@@ -138,78 +142,40 @@ fun BrowserAddressBar(
     )
 
     Column(modifier = modifier.fillMaxWidth()) {
-        AnimatedVisibility(visible = isFocused && filteredHistory.isNotEmpty() && !tab.isIncognito) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .testTag("address_bar_history_dropdown"),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 6.dp,
-                border = BorderStroke(1.dp, ext.glassBorder)
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 14.dp, end = 8.dp, top = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "История поиска",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "Очистить",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { onClearSearchHistory() }
-                                .padding(horizontal = 8.dp, vertical = 6.dp)
-                                .testTag("address_history_clear_all")
-                        )
-                    }
-                    filteredHistory.forEachIndexed { idx, queryItem ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .clickable {
-                                    textValue = queryItem
-                                    onNavigate(queryItem)
-                                    focusManager.clearFocus()
-                                }
-                                .padding(start = 14.dp, end = 4.dp)
-                                .testTag("address_history_item_$idx"),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OretmIcons.History(
-                                size = 15.dp,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = queryItem,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(
-                                onClick = { onRemoveSearchHistoryItem(queryItem) },
-                                modifier = Modifier.testTag("address_history_delete_$idx")
-                            ) {
-                                OretmIcons.Close(size = 14.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-            }
+        AnimatedVisibility(visible = isFocused) {
+            SmartSearchSuggestionsPanel(
+                query = textValue,
+                isIncognito = tab.isIncognito,
+                searchHistory = searchHistory,
+                bookmarks = bookmarks,
+                weatherInfo = weatherInfo,
+                currencyRatesInfo = currencyRatesInfo,
+                onSelectQuery = { queryItem ->
+                    textValue = queryItem
+                    onNavigate(queryItem)
+                    focusManager.clearFocus()
+                },
+                onOpenUrl = { url ->
+                    textValue = url
+                    onNavigate(url)
+                    focusManager.clearFocus()
+                },
+                onRemoveHistoryItem = onRemoveSearchHistoryItem,
+                onClearHistory = onClearSearchHistory,
+                onOpenCalculator = {
+                    focusManager.clearFocus()
+                    onOpenCalculator()
+                },
+                onOpenTranslator = {
+                    focusManager.clearFocus()
+                    onOpenTranslator()
+                },
+                onOpenCurrency = {
+                    focusManager.clearFocus()
+                    onOpenCurrency()
+                },
+                onShowMessage = onShowMessage
+            )
         }
         Surface(
             modifier = Modifier

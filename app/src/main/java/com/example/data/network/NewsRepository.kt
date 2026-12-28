@@ -106,6 +106,12 @@ class NewsRepository(private val context: Context) {
             FeedSpec("https://feeds.bbci.co.uk/news/business/rss.xml", NewsTopic.ECONOMY, "BBC Business", NewsWorldRegion.EUROPE, 10),
             // WEATHER & CLIMATE
             FeedSpec("https://earthobservatory.nasa.gov/feeds/earth-observatory.rss", NewsTopic.WEATHER, "NASA Earth", NewsWorldRegion.NORTH_AMERICA, 8),
+            // HUMOR & POSTS
+            FeedSpec("https://habr.com/ru/rss/hubs/crazydev/articles/?fl=ru", NewsTopic.HUMOR_POSTS, "Habr Посты", NewsWorldRegion.EUROPE, 10),
+            FeedSpec("https://www.boredpanda.com/feed/", NewsTopic.HUMOR_POSTS, "Bored Panda", NewsWorldRegion.EUROPE, 8),
+            FeedSpec("https://xkcd.com/rss.xml", NewsTopic.HUMOR_POSTS, "XKCD", NewsWorldRegion.NORTH_AMERICA, 6),
+            // PHOTO COLLECTIONS
+            FeedSpec("https://www.nasa.gov/rss/dyn/lg_image_of_the_day.rss", NewsTopic.PHOTO_COLLECTION, "NASA Фото дня", NewsWorldRegion.NORTH_AMERICA, 8),
             // LOCAL (selected region)
             FeedSpec(localRssUrl, NewsTopic.LOCAL, "Новости: ${userRegion.countryName}", localWorldRegion, 10)
         )
@@ -125,7 +131,10 @@ class NewsRepository(private val context: Context) {
             val spaceTask = async {
                 runCatching { fetchSpaceflightScienceFeed() }.getOrDefault(emptyList())
             }
-            val allLists = rssTasks.awaitAll() + listOf(spaceTask.await())
+            val photoTask = async {
+                runCatching { fetchFeaturedPhotoCollection() }.getOrDefault(emptyList())
+            }
+            val allLists = rssTasks.awaitAll() + listOf(spaceTask.await(), photoTask.await())
             allLists.flatten()
         }
 
@@ -223,6 +232,62 @@ class NewsRepository(private val context: Context) {
                             publishedAtMillis = ts
                         )
                     )
+                }
+                items
+            }.getOrDefault(emptyList())
+        }
+    }
+
+    private suspend fun fetchFeaturedPhotoCollection(): List<DiscoverArticle> {
+        val apiUrl = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6" +
+            "&gsrlimit=12&gsrsearch=featured%20landscape%20aurora%20mountain%20architecture%20filetype:bitmap" +
+            "&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=1200&format=json&origin=*"
+        val rawBody = fetchUrlTextCancellable(apiUrl) ?: return emptyList()
+        return withContext(Dispatchers.Default) {
+            runCatching {
+                val pages = JSONObject(rawBody).optJSONObject("query")?.optJSONObject("pages")
+                    ?: return@runCatching emptyList()
+                val keys = pages.keys()
+                val items = mutableListOf<DiscoverArticle>()
+                val now = System.currentTimeMillis()
+                var idx = 0
+                while (keys.hasNext()) {
+                    val page = pages.optJSONObject(keys.next()) ?: continue
+                    val info = page.optJSONArray("imageinfo")?.optJSONObject(0) ?: continue
+                    val mime = info.optString("mime").lowercase()
+                    if (!mime.startsWith("image/jpeg") && !mime.startsWith("image/png") && !mime.startsWith("image/webp")) continue
+                    val w = info.optInt("width", 0)
+                    val h = info.optInt("height", 0)
+                    if (w < 600 || h < 400) continue
+                    val thumb = sanitizeImageUrl(info.optString("thumburl").ifBlank { info.optString("url") })
+                    val descUrl = info.optString("descriptionurl").ifBlank { info.optString("url") }
+                    if (thumb.isBlank() || !descUrl.startsWith("http")) continue
+                    val rawTitle = page.optString("title")
+                        .removePrefix("File:")
+                        .substringBeforeLast(".")
+                        .replace("_", " ")
+                        .trim()
+                    val extMeta = info.optJSONObject("extmetadata")
+                    val desc = HtmlEntityDecoder.stripTagsAndDecode(
+                        extMeta?.optJSONObject("ImageDescription")?.optString("value").orEmpty()
+                    ).trim().take(240).ifBlank {
+                        "Высококачественный снимок из открытой коллекции Wikimedia Commons ($w×$h)."
+                    }
+                    items.add(
+                        DiscoverArticle(
+                            id = "wm_photo_${page.optInt("pageid", idx)}",
+                            title = rawTitle.ifBlank { "Фотоподборка дня #${idx + 1}" },
+                            summary = desc,
+                            url = descUrl,
+                            imageUrl = thumb,
+                            sourceName = "Wikimedia Фото",
+                            publishedAgo = "Фотоподборка",
+                            topic = NewsTopic.PHOTO_COLLECTION,
+                            region = NewsWorldRegion.EUROPE,
+                            publishedAtMillis = now - (idx + 1) * 120_000L
+                        )
+                    )
+                    idx++
                 }
                 items
             }.getOrDefault(emptyList())
@@ -465,7 +530,15 @@ class NewsRepository(private val context: Context) {
             DiscoverArticle("c27", "Океания внедряет экологические проекты защиты коралловых рифов", "Учёные из Австралии и Новой Зеландии используют подводных роботов для мониторинга.", "https://www.abc.net.au/news", "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Great_Barrier_Reef_aerial.jpg/800px-Great_Barrier_Reef_aerial.jpg", "ABC News", "1 ч назад", NewsTopic.WORLD, NewsWorldRegion.OCEANIA, minAgo(90)),
             DiscoverArticle("c28", "Погода в Сиднее и Окленде: прогноз океанских бризов на выходные", "Тихоокеанский антициклон принесёт солнечные дни и спокойное море.", "https://www.bom.gov.au", "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Sydney_Harbour_panorama.jpg/800px-Sydney_Harbour_panorama.jpg", "Pacific Meteo", "2 ч назад", NewsTopic.WEATHER, NewsWorldRegion.OCEANIA, minAgo(140)),
             DiscoverArticle("c29", "Инди-студии Австралии представили свежие хиты для ПК и смартфонов", "Стильные приключения и головоломки уже доступны в каталогах.", "https://store.steampowered.com", "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Melbourne_skyline_twilight.jpg/800px-Melbourne_skyline_twilight.jpg", "Steam News", "3 ч назад", NewsTopic.GAMING, NewsWorldRegion.OCEANIA, minAgo(195)),
-            DiscoverArticle("c30", "Локальная сводка: развитие цифровых сервисов и умного транспорта", "Новые мобильные приложения и обновлённые маршруты делают города удобнее.", "https://habr.com", "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Modern_city_tram_sunset.jpg/800px-Modern_city_tram_sunset.jpg", "Локальные новости", "30 мин назад", NewsTopic.LOCAL, NewsWorldRegion.EUROPE, minAgo(30))
+            DiscoverArticle("c30", "Локальная сводка: развитие цифровых сервисов и умного транспорта", "Новые мобильные приложения и обновлённые маршруты делают города удобнее.", "https://habr.com", "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Modern_city_tram_sunset.jpg/800px-Modern_city_tram_sunset.jpg", "Локальные новости", "30 мин назад", NewsTopic.LOCAL, NewsWorldRegion.EUROPE, minAgo(30)),
+            // HUMOR & POSTS
+            DiscoverArticle("c33", "Будни разработчиков: почему баги всегда исчезают при показе начальству", "Подборка коротких жизненных историй про релизы в пятницу, кофе и бесконечные правки интерфейса.", "https://habr.com/ru/hubs/crazydev/", "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Coffee_and_laptop_desk.jpg/800px-Coffee_and_laptop_desk.jpg", "Habr Посты", "22 мин назад", NewsTopic.HUMOR_POSTS, NewsWorldRegion.EUROPE, minAgo(22)),
+            DiscoverArticle("c34", "Кот решил, что клавиатура — лучшее место для работы в удалёнке", "Пользователи делятся забавными снимками домашних помощников, которые мешают писать код и отвечают в чатах сами.", "https://www.boredpanda.com", "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Cat03.jpg/800px-Cat03.jpg", "Bored Panda", "48 мин назад", NewsTopic.HUMOR_POSTS, NewsWorldRegion.EUROPE, minAgo(48)),
+            DiscoverArticle("c35", "XKCD: классика научного юмора о математике и программировании", "Свежий выпуск ироничного комикса про алгоритмы, пароли и логику повседневной жизни.", "https://xkcd.com", "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Server_rack_closeup.jpg/800px-Server_rack_closeup.jpg", "XKCD", "1 ч назад", NewsTopic.HUMOR_POSTS, NewsWorldRegion.NORTH_AMERICA, minAgo(72)),
+            // PHOTO COLLECTIONS
+            DiscoverArticle("c36", "Северное сияние над горами Норвегии: кадры высокой чёткости", "Ночная фотоподборка полярного сияния, снятая на длинной выдержке в арктическом небе.", "https://commons.wikimedia.org", "https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Polarlicht_2.jpg/800px-Polarlicht_2.jpg", "Wikimedia Фото", "18 мин назад", NewsTopic.PHOTO_COLLECTION, NewsWorldRegion.EUROPE, minAgo(18)),
+            DiscoverArticle("c37", "Галактики и туманности в объективе телескопа Джеймса Уэбба", "Открытая коллекция впечатляющих космических снимков NASA в максимальном разрешении.", "https://www.nasa.gov/image-of-the-day/", "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Webb%27s_First_Deep_Field.jpg/800px-Webb%27s_First_Deep_Field.jpg", "NASA Фото дня", "38 мин назад", NewsTopic.PHOTO_COLLECTION, NewsWorldRegion.NORTH_AMERICA, minAgo(38)),
+            DiscoverArticle("c38", "Альпийские озёра на рассвете: подборка спокойных пейзажей мира", "Зеркальная вода, утренний туман и горные хребты Европы в одном альбоме для вдохновения.", "https://commons.wikimedia.org", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Hallstatt_300.jpg/800px-Hallstatt_300.jpg", "Wikimedia Фото", "1 ч назад", NewsTopic.PHOTO_COLLECTION, NewsWorldRegion.EUROPE, minAgo(82))
         )
     }
 
@@ -478,8 +551,8 @@ class NewsRepository(private val context: Context) {
     )
 
     companion object {
-        private const val CACHE_KEY = "discover_articles_json_v3"
-        private const val MAX_FEED_ARTICLES = 140
+        private const val CACHE_KEY = "discover_articles_json_v4"
+        private const val MAX_FEED_ARTICLES = 160
         private const val FEED_CACHE_TTL_MS = 180_000L
         internal const val ORETM_NEWS_UA = "ORETMBrowser/1.1 (Android; ZIORDR Studio)"
 
@@ -578,6 +651,8 @@ class NewsRepository(private val context: Context) {
                 NewsTopic.CINEMA -> "cinema film theater"
                 NewsTopic.ECONOMY -> "city financial skyline"
                 NewsTopic.LOCAL -> "city street architecture"
+                NewsTopic.HUMOR_POSTS -> "funny cat coffee workspace"
+                NewsTopic.PHOTO_COLLECTION -> "aurora mountain landscape photography"
                 NewsTopic.WORLD, NewsTopic.TOP, NewsTopic.ALL -> "earth globe news"
             }
         }

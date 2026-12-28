@@ -50,6 +50,7 @@ import com.example.data.model.ClosedTabRecord
 import com.example.data.model.CookiePolicy
 import com.example.data.model.CurrencyRatesInfo
 import com.example.data.model.CustomWidgetConfig
+import com.example.data.model.DiscoverArticle
 import com.example.data.model.DomainListCodec
 import com.example.data.model.StringSetCodec
 import com.example.data.model.FindInPageState
@@ -725,6 +726,43 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         )
     }
 
+    fun openAssistantForArticle(article: DiscoverArticle, extraParagraphs: List<String> = emptyList()) {
+        _showQuickMenu.value = false
+        _showAssistantSheet.value = true
+        val initialBullets = buildList {
+            add("Источник: ${article.sourceName} • ${article.topic.displayName} (${article.publishedAgo})")
+            if (article.summary.isNotBlank()) add(article.summary.trim())
+            extraParagraphs.map { it.trim() }.filter { it.length > 35 }.take(3).forEach { para ->
+                add(if (para.length > 220) para.take(217) + "..." else para)
+            }
+            if (size == 1) add("Задайте вопрос ниже или нажмите «Пересказать», чтобы разобрать полный текст.")
+        }
+        _assistantState.value = AssistantSummaryState(
+            pageTitle = article.title,
+            pageUrl = article.url,
+            summaryBullets = initialBullets,
+            isLoading = false,
+            answerText = ""
+        )
+        if (extraParagraphs.isEmpty() && article.url.startsWith("http")) {
+            viewModelScope.launch {
+                val extracted = readerExtractor.fetchAndExtract(article.url)
+                val enriched = buildList {
+                    add("Источник: ${article.sourceName} • ${article.topic.displayName} (${article.publishedAgo})")
+                    if (article.summary.isNotBlank()) add(article.summary.trim())
+                    extracted.paragraphs.map { it.trim() }.filter { it.length > 40 }.take(3).forEach { para ->
+                        add(if (para.length > 220) para.take(217) + "..." else para)
+                    }
+                }
+                if (enriched.size > initialBullets.size) {
+                    _assistantState.update { cur ->
+                        if (cur.pageUrl == article.url) cur.copy(summaryBullets = enriched) else cur
+                    }
+                }
+            }
+        }
+    }
+
     fun dismissOretmAiEasterEgg() {
         _activeOretmAiEasterEgg.value = null
     }
@@ -776,7 +814,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val q = question.trim()
         if (q.isEmpty()) return
         val tab = currentTab()
-        val corpus = tab.pageTextSnippet.orEmpty()
+        val corpus = tab.pageTextSnippet.ifBlank { _assistantState.value.summaryBullets.joinToString(". ") }
         val keywords = q.lowercase().split(Regex("\\s+")).filter { it.length >= 3 }
         val matched = if (corpus.isNotBlank() && keywords.isNotEmpty()) {
             corpus.split(Regex("(?<=[.!?])\\s+"))
@@ -785,7 +823,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         } else null
 
         val answer = when {
-            !matched.isNullOrBlank() -> "На открытой странице найдено: «$matched»"
+            !matched.isNullOrBlank() -> "По материалу найдено: «$matched»"
             q.lowercase().contains("радио") -> "Откройте «Радио ФМ» по кнопке выше для прямого эфира."
             q.lowercase().contains("тв") || q.lowercase().contains("теле") -> "Запустите «Всемирный ТВ» — доступны DW, France 24, Euronews и NASA TV."
             q.lowercase().contains("курс") || q.lowercase().contains("валют") || q.lowercase().contains("btc") -> "Откройте «Курсы» для конвертации EUR, USD, RUB, KZT, TRY, CNY, BTC и TON."

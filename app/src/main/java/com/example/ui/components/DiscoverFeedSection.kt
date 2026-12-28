@@ -58,6 +58,9 @@ import com.example.data.model.NewsTopic
 import com.example.data.model.NewsWorldRegion
 import com.example.data.model.RegionOption
 import com.example.data.model.StartFeedTab
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import com.example.ui.icons.OretmIcons
 import com.example.ui.icons.OretmMenuIcons
 import com.example.ui.icons.OretmRichIcons
@@ -216,9 +219,12 @@ fun DiscoverFeedSection(
     onOpenChannelManager: () -> Unit,
     onOpenRegionPicker: () -> Unit = {},
     onImageLongPress: (String, String?) -> Unit = { _, _ -> },
-    onLinkRightClick: (String, String) -> Unit = { _, _ -> }
+    onLinkRightClick: (String, String) -> Unit = { _, _ -> },
+    onSaveBookmark: (String, String) -> Unit = { _, _ -> },
+    onDiscussInAi: (DiscoverArticle, List<String>) -> Unit = { _, _ -> }
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    var readerArticle by remember { mutableStateOf<DiscoverArticle?>(null) }
     var visibleCount by remember(
         selectedTab,
         feedState.selectedTopic,
@@ -293,50 +299,117 @@ fun DiscoverFeedSection(
             .testTag("discover_feed_section"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Live feed summary bar with "Обновить ленту" pill for FOR_YOU and NEWS tabs
-        if (selectedTab == StartFeedTab.FOR_YOU || selectedTab == StartFeedTab.NEWS) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        // Branded Header Banner: "ORETM Лента: Новости, Посты и Фото" + 5 Primary Filters
+        Surface(
+            modifier = Modifier.fillMaxWidth().testTag("oretm_feed_banner"),
+            shape = RoundedCornerShape(22.dp),
+            color = cardColor,
+            border = cardBorder
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "${baseFiltered.size} свежих новостей",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_launcher_art),
+                            contentDescription = "ORETM Лента",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(34.dp).clip(CircleShape)
+                        )
+                        Column {
+                            Text(
+                                text = "ORETM Лента: Новости, Посты и Фото",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${baseFiltered.size} публикаций • RSS, фото и встроенный ридер",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                     if (feedState.isLoading) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(14.dp),
+                            modifier = Modifier.padding(end = 8.dp).size(16.dp),
                             strokeWidth = 2.dp,
                             color = LocalOretmColors.current.accent
                         )
                     }
-                }
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = cardColor,
-                    border = cardBorder,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable(enabled = !feedState.isLoading, onClick = onRefreshFeed)
-                        .testTag("discover_refresh_button")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = LocalOretmColors.current.accent.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, LocalOretmColors.current.accent.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(enabled = !feedState.isLoading, onClick = onRefreshFeed)
+                            .testTag("discover_refresh_button")
                     ) {
-                        OretmIcons.Refresh(size = 15.dp, tint = LocalOretmColors.current.accent)
-                        Text(
-                            text = "Обновить ленту",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            OretmIcons.Refresh(size = 15.dp, tint = LocalOretmColors.current.accent)
+                            Text(
+                                text = "Обновить",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = LocalOretmColors.current.accent
+                            )
+                        }
+                    }
+                }
+
+                // 5 Primary Interactive Filters requested for the start page feed
+                val primaryFilters = remember {
+                    listOf(
+                        NewsTopic.ALL to "Всё подряд",
+                        NewsTopic.TECH to "Технологии и ИИ",
+                        NewsTopic.WORLD to "Мир и География",
+                        NewsTopic.HUMOR_POSTS to "Юмор и Посты",
+                        NewsTopic.PHOTO_COLLECTION to "Фотоподборки"
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    primaryFilters.forEach { (topic, label) ->
+                        val isSelected = feedState.selectedTopic == topic
+                        val chipAccent = Color(topic.accentHex)
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { onSelectTopic(topic) },
+                            label = {
+                                Text(
+                                    text = label,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = chipAccent.copy(alpha = 0.22f),
+                                selectedLabelColor = chipAccent
+                            ),
+                            modifier = Modifier.testTag("feed_primary_filter_${topic.name}")
                         )
                     }
                 }
@@ -540,18 +613,22 @@ fun DiscoverFeedSection(
                         isLiked = first.id in likedArticleIds,
                         cardColor = cardColor,
                         cardBorder = cardBorder,
-                        onOpen = { onOpenArticle(first.url) },
+                        onOpen = { readerArticle = first },
                         onLike = { onToggleLike(first.id) },
                         onShare = { onShareArticle(first) },
                         onDismiss = { onDismissArticle(first.id) },
                         onImageLongPress = onImageLongPress,
-                        onLinkRightClick = onLinkRightClick
+                        onLinkRightClick = onLinkRightClick,
+                        onSaveBookmark = onSaveBookmark,
+                        onDiscussInAi = { onDiscussInAi(first, emptyList()) }
                     )
 
                     if (topFiveArticles.size >= 3) {
                         MostReadTopFiveCard(
                             articles = topFiveArticles,
-                            onOpenArticle = onOpenArticle,
+                            onOpenArticle = { targetUrl ->
+                                readerArticle = topFiveArticles.firstOrNull { it.url == targetUrl } ?: return@MostReadTopFiveCard onOpenArticle(targetUrl)
+                            },
                             onImageLongPress = onImageLongPress
                         )
                     }
@@ -571,12 +648,14 @@ fun DiscoverFeedSection(
                                             isLiked = article.id in likedArticleIds,
                                             cardColor = cardColor,
                                             cardBorder = cardBorder,
-                                            onOpen = { onOpenArticle(article.url) },
+                                            onOpen = { readerArticle = article },
                                             onLike = { onToggleLike(article.id) },
                                             onShare = { onShareArticle(article) },
                                             onDismiss = { onDismissArticle(article.id) },
                                             onImageLongPress = onImageLongPress,
-                                            onLinkRightClick = onLinkRightClick
+                                            onLinkRightClick = onLinkRightClick,
+                                            onSaveBookmark = onSaveBookmark,
+                                            onDiscussInAi = { onDiscussInAi(article, emptyList()) }
                                         )
                                     }
                                 }
@@ -594,12 +673,14 @@ fun DiscoverFeedSection(
                                     isLiked = article.id in likedArticleIds,
                                     cardColor = cardColor,
                                     cardBorder = cardBorder,
-                                    onOpen = { onOpenArticle(article.url) },
+                                    onOpen = { readerArticle = article },
                                     onLike = { onToggleLike(article.id) },
                                     onShare = { onShareArticle(article) },
                                     onDismiss = { onDismissArticle(article.id) },
                                     onImageLongPress = onImageLongPress,
-                                    onLinkRightClick = onLinkRightClick
+                                    onLinkRightClick = onLinkRightClick,
+                                    onSaveBookmark = onSaveBookmark,
+                                    onDiscussInAi = { onDiscussInAi(article, emptyList()) }
                                 )
                             } else {
                                 NewsCompactListCard(
@@ -608,12 +689,14 @@ fun DiscoverFeedSection(
                                     isLiked = article.id in likedArticleIds,
                                     cardColor = cardColor,
                                     cardBorder = cardBorder,
-                                    onOpen = { onOpenArticle(article.url) },
+                                    onOpen = { readerArticle = article },
                                     onLike = { onToggleLike(article.id) },
                                     onShare = { onShareArticle(article) },
                                     onDismiss = { onDismissArticle(article.id) },
                                     onImageLongPress = onImageLongPress,
-                                    onLinkRightClick = onLinkRightClick
+                                    onLinkRightClick = onLinkRightClick,
+                                    onSaveBookmark = onSaveBookmark,
+                                    onDiscussInAi = { onDiscussInAi(article, emptyList()) }
                                 )
                             }
                         }
@@ -635,12 +718,14 @@ fun DiscoverFeedSection(
                                             isLiked = article.id in likedArticleIds,
                                             cardColor = cardColor,
                                             cardBorder = cardBorder,
-                                            onOpen = { onOpenArticle(article.url) },
+                                            onOpen = { readerArticle = article },
                                             onLike = { onToggleLike(article.id) },
                                             onShare = { onShareArticle(article) },
                                             onDismiss = { onDismissArticle(article.id) },
                                             onImageLongPress = onImageLongPress,
-                                            onLinkRightClick = onLinkRightClick
+                                            onLinkRightClick = onLinkRightClick,
+                                            onSaveBookmark = onSaveBookmark,
+                                            onDiscussInAi = { onDiscussInAi(article, emptyList()) }
                                         )
                                     }
                                 }
@@ -657,12 +742,14 @@ fun DiscoverFeedSection(
                                 isLiked = article.id in likedArticleIds,
                                 cardColor = cardColor,
                                 cardBorder = cardBorder,
-                                onOpen = { onOpenArticle(article.url) },
+                                onOpen = { readerArticle = article },
                                 onLike = { onToggleLike(article.id) },
                                 onShare = { onShareArticle(article) },
                                 onDismiss = { onDismissArticle(article.id) },
                                 onImageLongPress = onImageLongPress,
-                                onLinkRightClick = onLinkRightClick
+                                onLinkRightClick = onLinkRightClick,
+                                onSaveBookmark = onSaveBookmark,
+                                onDiscussInAi = { onDiscussInAi(article, emptyList()) }
                             )
                         }
                     }
@@ -683,12 +770,14 @@ fun DiscoverFeedSection(
                                             isLiked = article.id in likedArticleIds,
                                             cardColor = cardColor,
                                             cardBorder = cardBorder,
-                                            onOpen = { onOpenArticle(article.url) },
+                                            onOpen = { readerArticle = article },
                                             onLike = { onToggleLike(article.id) },
                                             onShare = { onShareArticle(article) },
                                             onDismiss = { onDismissArticle(article.id) },
                                             onImageLongPress = onImageLongPress,
-                                            onLinkRightClick = onLinkRightClick
+                                            onLinkRightClick = onLinkRightClick,
+                                            onSaveBookmark = onSaveBookmark,
+                                            onDiscussInAi = { onDiscussInAi(article, emptyList()) }
                                         )
                                     }
                                 }
@@ -705,12 +794,14 @@ fun DiscoverFeedSection(
                                 isLiked = article.id in likedArticleIds,
                                 cardColor = cardColor,
                                 cardBorder = cardBorder,
-                                onOpen = { onOpenArticle(article.url) },
+                                onOpen = { readerArticle = article },
                                 onLike = { onToggleLike(article.id) },
                                 onShare = { onShareArticle(article) },
                                 onDismiss = { onDismissArticle(article.id) },
                                 onImageLongPress = onImageLongPress,
-                                onLinkRightClick = onLinkRightClick
+                                onLinkRightClick = onLinkRightClick,
+                                onSaveBookmark = onSaveBookmark,
+                                onDiscussInAi = { onDiscussInAi(article, emptyList()) }
                             )
                         }
                     }
@@ -731,12 +822,14 @@ fun DiscoverFeedSection(
                                             isLiked = article.id in likedArticleIds,
                                             cardColor = cardColor,
                                             cardBorder = cardBorder,
-                                            onOpen = { onOpenArticle(article.url) },
+                                            onOpen = { readerArticle = article },
                                             onLike = { onToggleLike(article.id) },
                                             onShare = { onShareArticle(article) },
                                             onDismiss = { onDismissArticle(article.id) },
                                             onImageLongPress = onImageLongPress,
-                                            onLinkRightClick = onLinkRightClick
+                                            onLinkRightClick = onLinkRightClick,
+                                            onSaveBookmark = onSaveBookmark,
+                                            onDiscussInAi = { onDiscussInAi(article, emptyList()) }
                                         )
                                     }
                                 }
@@ -753,12 +846,14 @@ fun DiscoverFeedSection(
                                 isLiked = article.id in likedArticleIds,
                                 cardColor = cardColor,
                                 cardBorder = cardBorder,
-                                onOpen = { onOpenArticle(article.url) },
+                                onOpen = { readerArticle = article },
                                 onLike = { onToggleLike(article.id) },
                                 onShare = { onShareArticle(article) },
                                 onDismiss = { onDismissArticle(article.id) },
                                 onImageLongPress = onImageLongPress,
-                                onLinkRightClick = onLinkRightClick
+                                onLinkRightClick = onLinkRightClick,
+                                onSaveBookmark = onSaveBookmark,
+                                onDiscussInAi = { onDiscussInAi(article, emptyList()) }
                             )
                         }
                     }
@@ -827,6 +922,20 @@ fun DiscoverFeedSection(
             }
         }
     }
+
+    readerArticle?.let { selected ->
+        FeedArticleReaderDialog(
+            article = selected,
+            isLiked = selected.id in likedArticleIds,
+            onDismiss = { readerArticle = null },
+            onToggleLike = { onToggleLike(selected.id) },
+            onSaveBookmark = onSaveBookmark,
+            onDiscussInAi = onDiscussInAi,
+            onOpenOriginalSite = onOpenArticle,
+            onShare = onShareArticle,
+            onImageLongPress = onImageLongPress
+        )
+    }
 }
 
 @Composable
@@ -841,7 +950,9 @@ private fun ForYouFeaturedCard(
     onShare: () -> Unit,
     onDismiss: () -> Unit,
     onImageLongPress: (String, String?) -> Unit = { _, _ -> },
-    onLinkRightClick: (String, String) -> Unit = { _, _ -> }
+    onLinkRightClick: (String, String) -> Unit = { _, _ -> },
+    onSaveBookmark: (String, String) -> Unit = { _, _ -> },
+    onDiscussInAi: () -> Unit = {}
 ) {
     val accent = Color(article.topic.accentHex)
     Surface(
@@ -934,6 +1045,8 @@ private fun ForYouFeaturedCard(
                 onLike = onLike,
                 onShare = onShare,
                 onDismiss = onDismiss,
+                onBookmark = { onSaveBookmark(article.title, article.url) },
+                onDiscussAi = onDiscussInAi,
                 modifier = Modifier.padding(start = 6.dp, end = 4.dp, bottom = 4.dp)
             )
         }
@@ -1130,7 +1243,9 @@ private fun NewsCompactListCard(
     onShare: () -> Unit,
     onDismiss: () -> Unit,
     onImageLongPress: (String, String?) -> Unit = { _, _ -> },
-    onLinkRightClick: (String, String) -> Unit = { _, _ -> }
+    onLinkRightClick: (String, String) -> Unit = { _, _ -> },
+    onSaveBookmark: (String, String) -> Unit = { _, _ -> },
+    onDiscussInAi: () -> Unit = {}
 ) {
     val accent = Color(article.topic.accentHex)
     Surface(
@@ -1219,6 +1334,8 @@ private fun NewsCompactListCard(
                 onLike = onLike,
                 onShare = onShare,
                 onDismiss = onDismiss,
+                onBookmark = { onSaveBookmark(article.title, article.url) },
+                onDiscussAi = onDiscussInAi,
                 modifier = Modifier.padding(start = 6.dp, end = 4.dp, bottom = 2.dp)
             )
         }
@@ -1237,7 +1354,9 @@ private fun BildlichPortraitCard(
     onShare: () -> Unit,
     onDismiss: () -> Unit,
     onImageLongPress: (String, String?) -> Unit = { _, _ -> },
-    onLinkRightClick: (String, String) -> Unit = { _, _ -> }
+    onLinkRightClick: (String, String) -> Unit = { _, _ -> },
+    onSaveBookmark: (String, String) -> Unit = { _, _ -> },
+    onDiscussInAi: () -> Unit = {}
 ) {
     val accent = Color(article.topic.accentHex)
     Surface(
@@ -1315,6 +1434,8 @@ private fun BildlichPortraitCard(
                 onLike = onLike,
                 onShare = onShare,
                 onDismiss = onDismiss,
+                onBookmark = { onSaveBookmark(article.title, article.url) },
+                onDiscussAi = onDiscussInAi,
                 modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 2.dp, bottom = 4.dp)
             )
         }
@@ -1329,10 +1450,11 @@ private fun ArticleReactionFooter(
     onLike: () -> Unit,
     onShare: () -> Unit,
     onDismiss: () -> Unit,
+    onBookmark: () -> Unit = {},
+    onDiscussAi: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val likesCount = baseLikesCount(article) + if (isLiked) 1 else 0
-    val sharesCount = baseSharesCount(article)
     val likeColor = if (isLiked) LocalOretmColors.current.accent else MaterialTheme.colorScheme.onSurfaceVariant
 
     Row(
@@ -1346,10 +1468,10 @@ private fun ArticleReactionFooter(
                 .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .clickable(onClick = onLike)
-                .padding(horizontal = 8.dp)
+                .padding(horizontal = 6.dp)
                 .testTag("discover_like_$index"),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             OretmMenuIcons.ThumbsUpIcon(size = 16.dp, filled = isLiked, tint = likeColor)
             Text(
@@ -1359,24 +1481,41 @@ private fun ArticleReactionFooter(
             )
         }
 
-        // Share button
+        // 1-click Save to Bookmarks
+        IconButton(
+            onClick = onBookmark,
+            modifier = Modifier.testTag("discover_bookmark_$index")
+        ) {
+            OretmIcons.Bookmark(size = 16.dp, filled = false, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
+        // 1-click Discuss in ORETM AI
         Row(
             modifier = Modifier
                 .minimumInteractiveComponentSize()
                 .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(onClick = onShare)
-                .padding(horizontal = 8.dp)
-                .testTag("discover_share_$index"),
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onDiscussAi)
+                .padding(horizontal = 6.dp)
+                .testTag("discover_ai_$index"),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            OretmMenuIcons.SparkleAi(size = 14.dp, tint = Color(0xFF8B5CF6))
+            Text(
+                text = "AI",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = Color(0xFF8B5CF6),
+                maxLines = 1
+            )
+        }
+
+        // Share button
+        IconButton(
+            onClick = onShare,
+            modifier = Modifier.testTag("discover_share_$index")
         ) {
             OretmIcons.Share(size = 15.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                text = sharesCount.toString(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
 
         Text(
@@ -1387,7 +1526,7 @@ private fun ArticleReactionFooter(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 6.dp)
+                .padding(horizontal = 4.dp)
         )
 
         IconButton(

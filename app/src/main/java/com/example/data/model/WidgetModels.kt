@@ -200,7 +200,9 @@ fun defaultNewsChannels(): List<NewsTopic> = listOf(
     NewsTopic.CINEMA,
     NewsTopic.ECONOMY,
     NewsTopic.LOCAL,
-    NewsTopic.WEATHER
+    NewsTopic.WEATHER,
+    NewsTopic.HUMOR_POSTS,
+    NewsTopic.PHOTO_COLLECTION
 )
 
 @Immutable

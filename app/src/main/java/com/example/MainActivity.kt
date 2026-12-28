@@ -696,7 +696,14 @@ fun OretmBrowserApp(
                                             },
                                             onSwipeTab = viewModel::switchAdjacentTab,
                                             onOpenTabs = { viewModel.openScreen(BrowserOverlayScreen.TABS) },
-                                            onOpenSiteLock = { showSiteLockSheet = true }
+                                            onOpenSiteLock = { showSiteLockSheet = true },
+                                            weatherInfo = weatherInfo,
+                                            currencyRatesInfo = currencyRatesInfo,
+                                            bookmarks = allBookmarks,
+                                            onOpenCalculator = { showCalculatorDialog = true },
+                                            onOpenTranslator = { viewModel.toggleTranslateDialog(true) },
+                                            onOpenCurrency = { viewModel.openScreen(BrowserOverlayScreen.CURRENCY_CONVERTER) },
+                                            onShowMessage = viewModel::showMessage
                                         )
                                     }
                                 }
@@ -777,7 +784,14 @@ fun OretmBrowserApp(
                                         },
                                         onSwipeTab = viewModel::switchAdjacentTab,
                                         onOpenTabs = { viewModel.openScreen(BrowserOverlayScreen.TABS) },
-                                        onOpenSiteLock = { showSiteLockSheet = true }
+                                        onOpenSiteLock = { showSiteLockSheet = true },
+                                        weatherInfo = weatherInfo,
+                                        currencyRatesInfo = currencyRatesInfo,
+                                        bookmarks = allBookmarks,
+                                        onOpenCalculator = { showCalculatorDialog = true },
+                                        onOpenTranslator = { viewModel.toggleTranslateDialog(true) },
+                                        onOpenCurrency = { viewModel.openScreen(BrowserOverlayScreen.CURRENCY_CONVERTER) },
+                                        onShowMessage = viewModel::showMessage
                                     )
                                 }
                                 BrowserBottomNavBar(
@@ -883,6 +897,11 @@ fun OretmBrowserApp(
                             onShareArticle = { article -> shareLink(article.title, article.url) },
                             onToggleLikeArticle = viewModel::toggleLikeArticle,
                             onDismissArticle = viewModel::dismissArticle,
+                            onSaveArticleBookmark = { title, url ->
+                                viewModel.addCustomBookmark(title, url)
+                                viewModel.showMessage("Добавлено в закладки")
+                            },
+                            onDiscussArticleInAi = viewModel::openAssistantForArticle,
                             radioState = radioState,
                             onOpenRadioFm = { viewModel.openScreen(BrowserOverlayScreen.RADIO_FM) },
                             onOpenWorldTv = { viewModel.openScreen(BrowserOverlayScreen.WORLD_TV) },
